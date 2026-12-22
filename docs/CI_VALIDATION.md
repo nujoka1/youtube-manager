@@ -48,8 +48,7 @@ official checkout/setup-python/upload-artifact actions (tag mappings verified),
 and uploads only the JSON report when available. No deployment, owner credential,
 media, live AI or remote YouTube operations. Installing build tooling on hosted
 CI requires ordinary package-index connectivity.
-Workflow YAML and structural checks passed locally. Hosted execution must be
-verified separately; branch protection/required status checks not configured.
+Workflow YAML and structural checks passed locally. Hosted run 1 completed successfully; see evidence below. Branch protection/required status checks not configured.
 No CI success is inferred from a successful push.
 
 ## Verified local evidence
@@ -71,3 +70,6 @@ the actual source digest plus reported GITHUB_SHA when set.
 YTM-002H must independently verify the committed revision and acceptance
 evidence. Target-host, disk/power loss, production auth, actual media and API
 qualification remain open. Application stays OFF.
+
+## Verified hosted CI evidence
+[GitHub Actions run 1](https://github.com/nujoka1/youtube-manager/actions/runs/51169616495) completed successfully for commit fbfc45b4656843e6db8bb265cbaf82863eafe35e. All four jobs and their logs were independently read via GitHub: Python 3.11.18, 3.12.16, 3.13.18, 3.14.10, each with 87 tests passed, static policy passed, clean wheel install, pip check and offline CLI smoke passed. All reports share the local source fingerprint. [Exact reports extracted from job logs](evidence/YTM-002G-hosted-run-1.json). Evidence-only documentation changes do not alter the validated source digest. No target-host or production qualification implied.

@@ -5,7 +5,7 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 |---|---|---|
 | YTM-000 | Repository governance | In progress |
 | YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
-| YTM-002 | Persistent orchestration | In progress — 002A–002G local offline qualification tested; hosted CI pending verification; independent acceptance pending |
+| YTM-002 | Persistent orchestration | In progress — 002A–002G local and hosted offline gates passed; independent acceptance pending |
 | YTM-003 | Rights and intake | Pending |
 | YTM-004 | Transcription | Pending |
 | YTM-005 | Clip intelligence | Pending |
@@ -30,5 +30,5 @@ Each ticket requires scope, dependencies, acceptance tests, evidence, known limi
 - 002D: dependency-aware dedicated synthetic worker; local tests passed; see [evidence](SYNTHETIC_WORKER.md).
 - 002E: synthetic lease recovery, retries, fencing and dependency propagation; local tests passed; see [evidence](LEASE_RECOVERY.md).
 - 002F: transactional lifecycle audit and redacted diagnostics; local tests passed; see [evidence](AUDIT_OBSERVABILITY.md).
-- 002G: automated offline validation and CI workflow; local tests passed; hosted execution pending verification; see [evidence](CI_VALIDATION.md).
+- 002G: automated offline validation and CI workflow; local and four-lane hosted CI passed; see [evidence](CI_VALIDATION.md).
 - 002H: independent acceptance verification (next).

@@ -44,3 +44,5 @@
 - Baseline 7f3b22a: 81 tests passed. Added reproducible validation runner, pinned build tooling, six gate tests and matrix CI workflow.
 - Python 3.12 full offline gate passed (87 tests, wheel build, clean install, pip check, installed CLI smoke). Python 3.13 partial source gate passed (87 tests; package not run). Local workflow YAML structure checked. Reports in docs/evidence.
 - Hosted CI and branch protection verification pending; no production/remote API actions. Next: YTM-002H independent acceptance.
+
+- Hosted CI run 51169616495, commit fbfc45b: success on Python 3.11/3.12/3.13/3.14; 87 tests per lane, full package gates passed. Job logs retrieved and matching source fingerprint verified; reports stored in docs/evidence/YTM-002G-hosted-run-1.json.
