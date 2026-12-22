@@ -1,6 +1,8 @@
 # YTM-002D — Dependency-aware synthetic worker
 2026-12-22 | Offline development fixture only.
 
+Historical 002D evidence: schema v4 and lease/retry/recovery behavior supersede the limitations described below; see [002E](LEASE_RECOVERY.md).
+
 ## Implementation
 Schema 3 preserves existing queue/governance state and adds job_dependency
 and a dedicated synthetic_harness marker. A dependency is a pre-existing job

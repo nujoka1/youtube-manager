@@ -1,6 +1,7 @@
 """Durable offline queue registration and dependency relationships."""
 from dataclasses import dataclass
 from enum import StrEnum
+from datetime import datetime
 from pathlib import Path
 import re
 import sqlite3
@@ -34,10 +35,11 @@ class InvalidTransition(QueueError):
     """Transition is not supported at this stage."""
 
 
-SYNTHETIC_KINDS = frozenset({"synthetic.pass", "synthetic.fail"})
+SYNTHETIC_KINDS = frozenset({"synthetic.pass", "synthetic.fail", "synthetic.flaky", "synthetic.retry"})
+MAX_ATTEMPTS = 3
 _TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", re.ASCII)
 _COLUMNS = ("id, kind, subject_id, idempotency_key, state, attempt, lease_until, "
-            "fencing_token, next_run_at, created_at, updated_at, policy_revision")
+            "fencing_token, next_run_at, created_at, updated_at, policy_revision, failure_reason")
 
 
 def _token(value: str, field: str, maximum: int) -> None:
@@ -64,6 +66,7 @@ class Job:
     created_at: str
     updated_at: str
     policy_revision: int
+    failure_reason: str | None
 
     @classmethod
     def from_row(cls, row: tuple) -> "Job":
@@ -74,13 +77,31 @@ class Job:
             raise QueueError("Unrecognized job state") from exc
         job = cls(*values)
         inert = (job.state in (JobState.QUEUED, JobState.CANCELLED)
-                 and job.attempt == 0 and job.fencing_token == 0)
+                 and job.attempt == 0 and job.fencing_token == 0
+                 and job.lease_until is None and job.failure_reason is None)
         synthetic = (job.kind in SYNTHETIC_KINDS
                      and job.subject_id.startswith("synthetic:")
-                     and job.state in (JobState.LEASED, JobState.RUNNING,
-                                       JobState.SUCCEEDED, JobState.QUARANTINED)
-                     and job.attempt == 1 and job.fencing_token == 1)
-        if job.lease_until is not None or not (inert or synthetic):
+                     and type(job.attempt) is int and 0 <= job.attempt <= MAX_ATTEMPTS
+                     and job.fencing_token == job.attempt)
+        valid = inert
+        if synthetic:
+            if job.state in (JobState.LEASED, JobState.RUNNING):
+                try:
+                    deadline = datetime.strptime(job.lease_until, "%Y-%m-%dT%H:%M:%S.%fZ")
+                    valid = (job.attempt >= 1 and job.failure_reason is None
+                             and deadline.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" == job.lease_until)
+                except (ValueError, TypeError):
+                    valid = False
+            elif job.state is JobState.RETRY_WAIT:
+                valid = (0 < job.attempt < MAX_ATTEMPTS and job.lease_until is None
+                         and bool(job.failure_reason))
+            elif job.state is JobState.SUCCEEDED:
+                valid = job.attempt >= 1 and job.lease_until is None and job.failure_reason is None
+            elif job.state is JobState.QUARANTINED:
+                valid = job.lease_until is None and bool(job.failure_reason)
+            elif job.state is JobState.CANCELLED and job.attempt > 0:
+                valid = job.lease_until is None and bool(job.failure_reason)
+        if not valid:
             raise QueueError("Unsupported job execution state")
         return job
 
@@ -178,9 +199,9 @@ def cancel(path: Path, job_id: int) -> Job:
         job = _get(conn, job_id)
         if job.state is JobState.CANCELLED:
             return job
-        if job.state is not JobState.QUEUED:
-            raise InvalidTransition("Only queued jobs can be cancelled")
+        if job.state not in (JobState.QUEUED, JobState.RETRY_WAIT):
+            raise InvalidTransition("Only queued or retry-wait jobs can be cancelled")
         conn.execute("UPDATE job SET state = 'cancelled', "
                      "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') "
-                     "WHERE id = ? AND state = 'queued'", (job_id,))
+                     "WHERE id = ? AND state IN ('queued','retry_wait')", (job_id,))
         return _get(conn, job_id)

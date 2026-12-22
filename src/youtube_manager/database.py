@@ -7,7 +7,7 @@ from typing import Iterator
 from .config import Mode, Policy, RuntimeState
 
 APPLICATION_ID = 0x59544D31  # YTM1
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 class DatabaseError(RuntimeError):
@@ -92,6 +92,23 @@ MIGRATION_3 = (
 )
 
 
+MIGRATION_4 = (
+    "ALTER TABLE synthetic_harness ADD COLUMN instance_id TEXT",
+    "UPDATE synthetic_harness SET instance_id=lower(hex(randomblob(16)))",
+    "ALTER TABLE job ADD COLUMN failure_reason TEXT",
+    "CREATE INDEX job_lease_expiry ON job(state, lease_until, id)",
+    """UPDATE job SET state='quarantined', failure_reason='legacy_unleased_claim',
+        updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        WHERE state IN ('leased','running') AND kind IN ('synthetic.pass','synthetic.fail')
+        AND substr(subject_id,1,10)='synthetic:' AND attempt=1 AND fencing_token=1
+        AND lease_until IS NULL AND EXISTS(SELECT 1 FROM synthetic_harness WHERE id=1)""",
+    """UPDATE job SET failure_reason='legacy_quarantine'
+        WHERE state='quarantined' AND failure_reason IS NULL
+        AND kind IN ('synthetic.pass','synthetic.fail') AND substr(subject_id,1,10)='synthetic:'
+        AND EXISTS(SELECT 1 FROM synthetic_harness WHERE id=1)""",
+)
+
+
 @contextmanager
 def _connection(path: Path, *, mode: str) -> Iterator[sqlite3.Connection]:
     # URI modes prevent accidental creation during reads or stop requests.
@@ -169,12 +186,18 @@ def initialize(path: Path) -> RuntimeState:
             for statement in MIGRATION_3:
                 conn.execute(statement)
             conn.execute("PRAGMA user_version = 3")
+            version = 3
+        if app_id == APPLICATION_ID and version == 3:
+            _load_state(conn, schema_version=3)
+            for statement in MIGRATION_4:
+                conn.execute(statement)
+            conn.execute("PRAGMA user_version = 4")
         state = _load_state(conn)
         conn.execute("SELECT id, kind, subject_id, idempotency_key, state, attempt, "
                      "lease_until, fencing_token, next_run_at, created_at, updated_at, "
-                     "policy_revision FROM job LIMIT 0")
+                     "policy_revision, failure_reason FROM job LIMIT 0")
         conn.execute("SELECT job_id, prerequisite_id FROM job_dependency LIMIT 0")
-        conn.execute("SELECT id FROM synthetic_harness LIMIT 0")
+        conn.execute("SELECT id, instance_id FROM synthetic_harness LIMIT 0")
         return state
 
 

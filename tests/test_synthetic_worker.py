@@ -43,7 +43,7 @@ class WorkerTests(unittest.TestCase):
     def test_v2_upgrade_preserves_old_queue_without_synthetic_marker(self):
         self.v2()
         initialize(self.path)
-        self.assertEqual(self.sql("PRAGMA user_version"), [(3,)])
+        self.assertEqual(self.sql("PRAGMA user_version"), [(4,)])
         self.assertEqual(get_job(self.path, 1).idempotency_key, "old")
         self.assertEqual(dependencies(self.path, 1), ())
         with self.assertRaises(QueueError):
@@ -135,7 +135,7 @@ class WorkerTests(unittest.TestCase):
             self.add(f"child:{i}", deps=(parent.id,))
         self.assertEqual(run_one(self.path).id, fail.id)
         self.assertIsNone(run_one(self.path))
-        self.assertTrue(all(job.state is JobState.QUEUED for job in list_jobs(self.path)[3:]))
+        self.assertTrue(all(job.state is JobState.QUARANTINED for job in list_jobs(self.path)[3:]))
 
     def test_registration_rolls_back_if_dependency_write_fails(self):
         initialize(self.path)

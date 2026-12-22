@@ -50,3 +50,5 @@ Unit, integration and acceptance tests; mocked API failures; synthetic media fix
 2026-12-22: YTM-002C implemented SQLite schema v2 and inert durable job registration, bounded reads, duplicate-key conflict rejection and cancellation. All 35 combined tests passed locally; governance remains OFF. See PERSISTENT_QUEUE.md. Worker execution, leases, dependencies, recovery, CI and independent acceptance remain pending. Next: 002D.
 
 2026-12-22: YTM-002D implemented schema v3, acyclic dependency registration and a dedicated synthetic-only worker. 51 combined tests passed locally. Real processing remains OFF; no actual lease/retry/recovery qualification. See SYNTHETIC_WORKER.md. Next: 002E.
+
+2026-12-22: YTM-002E implemented schema v4, isolated synthetic lease expiry, explicit heartbeat, retries, claim fencing and dependency failure propagation. 66 combined tests passed locally, including actual subprocess termination and recovery. No real worker or external side effects. See LEASE_RECOVERY.md. Next: 002F logging and audit.

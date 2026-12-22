@@ -28,3 +28,9 @@
 - Schema v3, dependency registration and dedicated synthetic-only worker implemented; 51 combined tests passed, compileall passed. Scratch Linux, Python 3.12.16 / SQLite 3.55.0.
 - Ordinary database execution rejected; synthetic claims, dependency ordering, stop, and interruption without replay validated. Real lease expiry/recovery and production execution remain disabled. See SYNTHETIC_WORKER.md.
 - Next: YTM-002E retry, recovery, concurrency and fencing.
+
+### YTM-002E — synthetic recovery
+- Baseline b67d969: 51 tests passed. Schema v4, expiring leases, renewal, bounded retries, claim fencing and failure propagation implemented.
+- 66 combined tests passed; compileall passed (scratch Linux, Python 3.12.16 / SQLite 3.55.0). Real subprocess kill, natural expiry, retry delay and completion in new subprocess verified. See LEASE_RECOVERY.md.
+- No real content processing/external calls. Automated worker maintenance, audit, target-host and production qualification pending.
+- Next: YTM-002F logging and audit events.

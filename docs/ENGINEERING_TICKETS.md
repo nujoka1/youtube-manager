@@ -5,7 +5,7 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 |---|---|---|
 | YTM-000 | Repository governance | In progress |
 | YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
-| YTM-002 | Persistent orchestration | In progress — 002A–002D local foundation, queue and synthetic worker tested; independent acceptance pending |
+| YTM-002 | Persistent orchestration | In progress — 002A–002E local foundation, queue and synthetic recovery tested; independent acceptance pending |
 | YTM-003 | Rights and intake | Pending |
 | YTM-004 | Transcription | Pending |
 | YTM-005 | Clip intelligence | Pending |
@@ -28,7 +28,7 @@ Each ticket requires scope, dependencies, acceptance tests, evidence, known limi
 - 002B: transactional SQLite state/configuration; local tests passed; see [evidence](FOUNDATION_DATABASE.md).
 - 002C: persistent job queue; local tests passed; see [evidence](PERSISTENT_QUEUE.md).
 - 002D: dependency-aware dedicated synthetic worker; local tests passed; see [evidence](SYNTHETIC_WORKER.md).
-- 002E: retry, recovery, concurrency and fencing (next).
-- 002F: logging and audit events.
+- 002E: synthetic lease recovery, retries, fencing and dependency propagation; local tests passed; see [evidence](LEASE_RECOVERY.md).
+- 002F: logging and audit events (next).
 - 002G: automated testing and CI.
 - 002H: independent acceptance verification.
