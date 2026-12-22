@@ -9,3 +9,10 @@
 - Governance documentation in progress; original DOCX not yet archived.
 - No application implementation, runtime tests, OAuth connection or publishing performed.
 - Next: finish governance verification, then confirm requirements in YTM-001.
+
+### YTM-002 development exception
+- Owner configuration recorded in 783a7ac; offline foundation committed through a9774e4.
+- 002A baseline: 2 unit tests passed in scratch Linux.
+- 002B: SQLite policy/state migration, strict OFF mode, persistent stop, and fail-closed CLI; 17 tests passed (combined), compileall passed. Python 3.12.16 / SQLite 3.55.0. See FOUNDATION_DATABASE.md.
+- Original design archive, host tests, authentication, full audit, rights, budget and deployment gates remain outstanding. No remote service or paid call invoked.
+- Next: YTM-002C persistent job queue.

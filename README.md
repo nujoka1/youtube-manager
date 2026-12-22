@@ -2,7 +2,7 @@
 
 Autonomous AI-powered YouTube content production and channel management. Initial workflow: authorized sermons to captioned, context-preserving clips and eventual policy-governed public publication.
 
-**Status:** planning; no runtime or YouTube account integration yet. Public publishing must remain disabled until qualification.
+**Status:** offline Python/SQLite foundation under development; no YouTube account integration yet. Public publishing must remain disabled until qualification.
 
 ## Engineering documentation
 - [Master engineering plan](docs/MASTER_ENGINEERING_PLAN.md)
@@ -11,6 +11,9 @@ Autonomous AI-powered YouTube content production and channel management. Initial
 - [Engineering log](docs/ENGINEERING_LOG.md)
 - [Security](docs/SECURITY.md)
 - [Claude design summary](docs/references/CLAUDE_DESIGN_SUMMARY.md)
+
+## Local development
+See [database foundation](docs/FOUNDATION_DATABASE.md) for offline initialization, status and tests.
 
 ## Development policy
 Implement one dependency-ordered ticket at a time with acceptance evidence. Never commit credentials, private media or permission records. AI suggestions cannot override rights, quality or publication policy.

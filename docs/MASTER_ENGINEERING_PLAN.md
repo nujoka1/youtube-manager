@@ -44,3 +44,5 @@ Unit, integration and acceptance tests; mocked API failures; synthetic media fix
 
 ## Progress log
 2026-12-22: Owner created private nujoka1/youtube-manager, cloned main and confirmed clean working tree. GitHub metadata independently confirms private visibility and push access. Product objective revised from assisted sermon production to autonomous content operations. This plan records proposed architecture; no implementation or YouTube connection verified. YTM-000 in progress. Next: preserve original reference and establish repository hygiene, then YTM-001.
+
+2026-12-22: Owner's limited hardware-independent development exception recorded in OWNER_CONFIGURATION.md. YTM-002A/002B implemented and tested locally (17 combined unit/integration tests; Python 3.12.16, SQLite 3.55.0). The SQLite foundation only accepts OFF mode, retains policy revision and emergency-stop state across reopen, and exposes no processing, paid calls or publishing. See FOUNDATION_DATABASE.md for evidence and limits. YTM-000/001 remain open; YTM-002 acceptance remains pending. Next: 002C durable job queue.

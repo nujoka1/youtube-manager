@@ -5,7 +5,7 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 |---|---|---|
 | YTM-000 | Repository governance | In progress |
 | YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
-| YTM-002 | Persistent orchestration | Pending |
+| YTM-002 | Persistent orchestration | In progress — 002A/002B local foundation tested; independent acceptance pending |
 | YTM-003 | Rights and intake | Pending |
 | YTM-004 | Transcription | Pending |
 | YTM-005 | Clip intelligence | Pending |
@@ -22,3 +22,13 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 | YTM-016 | Production operations | Pending |
 
 Each ticket requires scope, dependencies, acceptance tests, evidence, known limitations and a commit or PR reference. No ticket closes on implementation claims alone. Critical defects block release.
+
+## YTM-002 implementation sequence
+- 002A: offline Python foundation; 2 baseline unit tests passed.
+- 002B: transactional SQLite state/configuration; local tests passed; see [evidence](FOUNDATION_DATABASE.md).
+- 002C: persistent job queue (next).
+- 002D: worker execution and dependencies.
+- 002E: retry, recovery, concurrency and fencing.
+- 002F: logging and audit events.
+- 002G: automated testing and CI.
+- 002H: independent acceptance verification.
