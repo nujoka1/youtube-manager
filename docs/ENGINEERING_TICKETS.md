@@ -4,7 +4,7 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 | ID | Scope | Status |
 |---|---|---|
 | YTM-000 | Repository governance | In progress |
-| YTM-001 | Requirements and architecture | Pending |
+| YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
 | YTM-002 | Persistent orchestration | Pending |
 | YTM-003 | Rights and intake | Pending |
 | YTM-004 | Transcription | Pending |
