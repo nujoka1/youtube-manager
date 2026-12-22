@@ -46,3 +46,8 @@
 - Hosted CI and branch protection verification pending; no production/remote API actions. Next: YTM-002H independent acceptance.
 
 - Hosted CI run 51169616495, commit fbfc45b: success on Python 3.11/3.12/3.13/3.14; 87 tests per lane, full package gates passed. Job logs retrieved and matching source fingerprint verified; reports stored in docs/evidence/YTM-002G-hosted-run-1.json.
+
+### YTM-002H — fresh-copy acceptance and remediation
+- Fresh GitHub copy at bbda680: 44 Git blob hashes matched, 87 baseline tests and offline package gate passed.
+- Reproduced missing audit trigger allowing unlogged job; remedied with required schema definition checks against in-memory migrated reference. 95 tests passed locally on 3.12 (full gate) and 3.13 (source-only gate); 12 concurrent subprocess registrations produced one job/event, stopped DB backup restore and cross-SQLite open passed. See FOUNDATION_ACCEPTANCE.md.
+- Hosted verification of remediation pending. No production gate closed.

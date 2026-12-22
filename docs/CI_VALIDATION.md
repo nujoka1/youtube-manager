@@ -1,6 +1,8 @@
 # YTM-002G — Automated offline validation
 2026-12-22 | Foundation checks only; no real content or remote execution.
 
+Historical 002G evidence (87 tests); the 002H remediation increases the current gate to 95 tests. See [foundation acceptance](FOUNDATION_ACCEPTANCE.md).
+
 ## Local gate
 Provision the pinned build-only dependencies in an owner-controlled environment:
 ```bash

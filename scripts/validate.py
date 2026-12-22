@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 87
+MIN_TESTS = 95
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
     "subprocess", "ctypes", "pickle", "marshal", "importlib", "webbrowser",

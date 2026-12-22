@@ -31,4 +31,4 @@ Each ticket requires scope, dependencies, acceptance tests, evidence, known limi
 - 002E: synthetic lease recovery, retries, fencing and dependency propagation; local tests passed; see [evidence](LEASE_RECOVERY.md).
 - 002F: transactional lifecycle audit and redacted diagnostics; local tests passed; see [evidence](AUDIT_OBSERVABILITY.md).
 - 002G: automated offline validation and CI workflow; local and four-lane hosted CI passed; see [evidence](CI_VALIDATION.md).
-- 002H: independent acceptance verification (next).
+- 002H: fresh-copy acceptance identified and remediated audit schema gap; 95 local tests passed, hosted remediation verification pending; see [evidence](FOUNDATION_ACCEPTANCE.md).

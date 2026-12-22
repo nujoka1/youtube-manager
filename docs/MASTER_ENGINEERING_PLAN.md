@@ -56,3 +56,5 @@ Unit, integration and acceptance tests; mocked API failures; synthetic media fix
 2026-12-22: YTM-002F implemented schema v5 transactional job audit, structured redacted diagnostics and read-only operational summaries. 81 combined tests passed locally. See AUDIT_OBSERVABILITY.md. No real processing or publication enabled; next 002G automated testing and CI.
 
 2026-12-22: YTM-002G added an automated offline gate and Python 3.11–3.14 CI matrix. Local Python 3.12 full gate passed, Python 3.13 source-only gate passed (87 tests each). Hosted CI run 51169616495 verified successful on all four supported matrix lanes (87 tests per lane and full package gates); see CI_VALIDATION.md. Next: 002H.
+
+2026-12-22: YTM-002H fresh-copy acceptance (bbda680, 44 git blob hashes matched) reproduced an audit schema deficiency and implemented fail-closed required schema verification. 95 tests passed locally; hosted remediation verification pending. See FOUNDATION_ACCEPTANCE.md. No production gate closed.

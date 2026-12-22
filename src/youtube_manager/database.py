@@ -1,5 +1,6 @@
 """SQLite governance foundation. Only explicit initialization may create a DB."""
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
+from functools import lru_cache
 from pathlib import Path
 import sqlite3
 from typing import Iterator
@@ -204,10 +205,42 @@ def _transaction(conn: sqlite3.Connection, *, write: bool) -> Iterator[None]:
         raise
 
 
+_SCHEMA_QUERY = ("SELECT type,name,tbl_name,sql FROM sqlite_schema "
+                 "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'")
+
+
+@lru_cache(maxsize=SCHEMA_VERSION)
+def _expected_schema(version: int) -> dict[tuple[str, str], tuple[str, str]]:
+    """Build a trusted reference from shipped migrations, never from a user DB."""
+    migrations = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4, MIGRATION_5)
+    if not 1 <= version <= len(migrations):
+        raise DatabaseError("Unsupported reference schema")
+    with closing(sqlite3.connect(":memory:")) as reference:
+        reference.execute("PRAGMA foreign_keys = ON")
+        reference.execute("PRAGMA recursive_triggers = ON")
+        for migration in migrations[:version]:
+            for statement in migration:
+                reference.execute(statement)
+        return {(kind, name): (table, sql)
+                for kind, name, table, sql in reference.execute(_SCHEMA_QUERY)}
+
+
+def _verify_schema(conn: sqlite3.Connection, version: int) -> None:
+    if (conn.execute("PRAGMA foreign_keys").fetchone()[0] != 1
+            or conn.execute("PRAGMA recursive_triggers").fetchone()[0] != 1):
+        raise DatabaseError("Required database safeguards are disabled")
+    actual = {(kind, name): (table, sql)
+              for kind, name, table, sql in conn.execute(_SCHEMA_QUERY)}
+    expected = _expected_schema(version)
+    if any(actual.get(key) != definition for key, definition in expected.items()):
+        raise DatabaseError("Required database schema object missing or changed")
+
+
 def _load_state(conn: sqlite3.Connection, *, schema_version: int = SCHEMA_VERSION) -> RuntimeState:
     if (conn.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID
             or conn.execute("PRAGMA user_version").fetchone()[0] != schema_version):
         raise DatabaseError("Unrecognized or unsupported database schema")
+    _verify_schema(conn, schema_version)
     rows = conn.execute("""
         SELECT s.mode, s.emergency_stop, p.revision, p.language, p.timezone,
                p.shorts_per_day, p.long_videos_per_week, p.daily_ai_budget_usd_cents
