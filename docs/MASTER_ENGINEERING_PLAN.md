@@ -1,0 +1,46 @@
+# YouTube Manager — Master Engineering Plan
+Version 0.1 | 2026-12-22 | Living specification
+
+## Mission
+Build an autonomous AI content operations platform. The owner supplies authorized source recordings; the system discovers, produces, verifies, schedules and ultimately publishes derivative content without routine human intervention. Sermons are the first supported workflow. Autonomous public publishing is a target, not an enabled capability.
+
+## Source design and decisions
+Claude's 22 December 2026 design proposes a local Python/SQLite/faster-whisper/FFmpeg/Streamlit pipeline, ministry permissions, contextual review, manual publishing and a four-week pilot. Retain these foundations while replacing permanent per-clip approval with policy-governed autonomy after validation. Preserve the original document separately.
+Use a modular monolith, persistent job state and provider adapters; defer distributed services, PostgreSQL, React, MCP and browser extensions until justified. AI proposes content; deterministic software enforces permissions, state transitions and publication limits. No AI component may override compliance or change its own safety policy.
+
+## Operating policy
+Provisional owner settings: maximum five Shorts/day and two long-form videos/week (37 total/week), preferred Shorts duration 30–90 seconds, captions and thumbnails enabled, analytics optimization enabled, automatic comment responses disabled. Initial mode supervised; target autonomous. Limits are ceilings, never quotas. No suitable clip means no publication.
+Rights must cover the recording, derivative works, distribution and monetization where applicable, including third-party audio. Preserve source attribution and links. No generated preacher voice, face or words. Context review must detect omitted qualifications, irony and quotations. Approval binds to immutable content revision; edits invalidate it. Recheck rights before export and publication. Withdrawn rights block new work and flag existing publications for owner action.
+Treat transcripts and comments as untrusted data. Keep secrets and source media out of Git. Provide emergency stop, audit trail, bounded retries, quarantine and manual recovery.
+
+## Architecture and workflow
+Authorized source intake -> hash and rights verification -> persistent job -> timestamped ASR -> semantic segmentation -> candidate discovery -> context and caption validation -> FFmpeg render/reframe -> metadata and branding -> independent quality gate -> schedule -> authorized YouTube API publication -> analytics feedback.
+Use local watched folder first; support Drive/object storage later. Private YouTube upload detection is a desired workflow, but the Data API does not provide general source-video download. Retain original media separately and associate YouTube IDs. Validate API scopes, quota, audit and public-upload eligibility before enabling publication.
+SQLite stores permissions, recordings, transcript revisions, candidates, render artifacts, jobs, approvals, publication intents, remote IDs, metrics and events. Store source hashes, model/prompt versions and artifact hashes. Jobs use leases, checkpoints, bounded retry and idempotency; ambiguous upload outcomes require reconciliation rather than blind retry. Separate publishing credentials and enforce fail-closed policy.
+
+## Roadmap and acceptance gates
+| Ticket | Deliverable | Depends on | Acceptance |
+|---|---|---|---|
+| YTM-000 | Repository and governance | — | Plan, original reference, ignore rules and ticket register committed |
+| YTM-001 | Requirements and architecture | 000 | Owner confirms scope, hardware, languages, rights and operating limits |
+| YTM-002 | Persistent orchestration | 001 | Crash/restart tests preserve state and prevent duplicate work |
+| YTM-003 | Rights and intake | 002 | Missing/expired/revoked rights rejected; source hashes verified |
+| YTM-004 | Transcription | 003 | Timestamp and language-specific quality evaluated on authorized recordings |
+| YTM-005 | Clip intelligence | 004 | Candidates grounded in source; misleading clips rejected; zero output allowed |
+| YTM-006 | Media production | 005 | Rendered clips pass audio/video/caption checks and manual crop review |
+| YTM-007 | Metadata and branding | 006 | Accurate attribution, titles and scripture references validated |
+| YTM-008 | Independent quality gate | 007 | Invalid rights, stale approval, misleading context and corrupt output blocked |
+| YTM-009 | OAuth and private upload | 008 | Least privilege, token recovery, quota handling and duplicate prevention tested |
+| YTM-010 | Scheduling and supervised publication | 009 | Limits, time zones, approval and emergency stop tested; public API eligibility verified |
+| YTM-011 | Analytics | 010 | Metrics reconciled against YouTube Studio; unavailable metrics identified |
+| YTM-012 | Pilot and autonomy qualification | 011 | Three authorized sermons and at least ten suitable reviewed clips where available; four-week supervised pilot; thresholds agreed and met |
+| YTM-013 | Autonomous publishing | 012 | Explicit owner enablement, compliance clearance, fail-closed and recovery tests pass |
+| YTM-014 | Adaptive optimization | 013 | Controlled experiments; no autonomous safety-policy changes |
+| YTM-015 | Dashboard and integrations | 012 | Add only validated workflow improvements; MCP/extension optional |
+| YTM-016 | Production operations | 013 | Backup/restore, security, monitoring, incident response and rollback validated |
+
+## Testing and risks
+Unit, integration and acceptance tests; mocked API failures; synthetic media fixtures; crash injection; permission revocation; stale approval; prompt injection; duplicate publication; quota exhaustion; token expiry; backup restore. No production release without evidence. Track transcription error, caption timing, context review outcomes, render failure, time per clip, manual effort and duplicate uploads. Define thresholds before pilot. Copyright authorization is distinct from monetization eligibility; reused-content policy and current API restrictions require verification. Hardware throughput and language support remain unverified.
+
+## Progress log
+2026-12-22: Owner created private nujoka1/youtube-manager, cloned main and confirmed clean working tree. GitHub metadata independently confirms private visibility and push access. Product objective revised from assisted sermon production to autonomous content operations. This plan records proposed architecture; no implementation or YouTube connection verified. YTM-000 in progress. Next: preserve original reference and establish repository hygiene, then YTM-001.
