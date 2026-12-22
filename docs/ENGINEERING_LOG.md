@@ -53,3 +53,7 @@
 - Hosted verification of remediation pending. No production gate closed.
 
 - Hosted run 51170763850 verified successful on remediation commit a597453; each of four matrix lanes passed the full gate (95 tests), logs and digest matched. Scoped YTM-002 offline development accepted; production NO-GO. Next: YTM-003 rights and intake offline design/implementation under the existing exception. See FOUNDATION_ACCEPTANCE.md.
+
+### Owner testing preference
+- Owner prefers testing with an actual YouTube account/channel rather than a simulated account. The exact channel and authorization are not yet confirmed. Keep deterministic synthetic regression/CI tests; stage live account testing as owner-authorized, least-privilege read-only checks first, then explicitly approved private uploads of rights-cleared test media only after applicable gates. No public publishing, edits/deletions of existing content, paid API calls or credentials sharing are authorized by this preference. Application remains OFF until the relevant controls and explicit authorizations are in place.
+- Restored the master plan from verified preceding commit a597453 after detecting that the current file duplicated the ticket register; retained the documented YTM-002H acceptance and added the new preference. Documentation-only change.
