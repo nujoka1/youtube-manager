@@ -50,3 +50,6 @@ Any critical incident disables autonomy pending investigation. A passing test su
 
 ## CI plan
 Run lint, type checks, unit and deterministic integration tests on pull requests; use synthetic media and fake credentials. Separate opt-in hardware/model benchmarks and live API tests from default CI. Pin dependencies and record model versions. Protect main after governance setup; no secret-bearing artifacts in CI. Track coverage by critical behavior rather than arbitrary percentage alone.
+
+## Foundation implementation evidence (2026-12-22)
+See [YTM-002G CI validation](CI_VALIDATION.md) for actual local results, workflow configuration, and limits. This does not qualify release gates G0–G5. Full static lint/type and dependency vulnerability checks remain future work.

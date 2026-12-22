@@ -39,3 +39,8 @@
 - Baseline 3a142a2: 66 tests passed. Schema v5 transactional job audit, append-only guards, redacted structured diagnostics and read-only CLI counters implemented.
 - 81 combined tests passed; compileall passed; CLI JSON verified. Scratch Linux, Python 3.12.16 / SQLite 3.55.0. See AUDIT_OBSERVABILITY.md.
 - No authenticated actor, tamper-evident log, external monitoring or production gate closure. Next: YTM-002G CI.
+
+### YTM-002G — automated offline gate
+- Baseline 7f3b22a: 81 tests passed. Added reproducible validation runner, pinned build tooling, six gate tests and matrix CI workflow.
+- Python 3.12 full offline gate passed (87 tests, wheel build, clean install, pip check, installed CLI smoke). Python 3.13 partial source gate passed (87 tests; package not run). Local workflow YAML structure checked. Reports in docs/evidence.
+- Hosted CI and branch protection verification pending; no production/remote API actions. Next: YTM-002H independent acceptance.

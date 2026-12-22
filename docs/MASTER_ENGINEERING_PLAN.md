@@ -54,3 +54,5 @@ Unit, integration and acceptance tests; mocked API failures; synthetic media fix
 2026-12-22: YTM-002E implemented schema v4, isolated synthetic lease expiry, explicit heartbeat, retries, claim fencing and dependency failure propagation. 66 combined tests passed locally, including actual subprocess termination and recovery. No real worker or external side effects. See LEASE_RECOVERY.md. Next: 002F logging and audit.
 
 2026-12-22: YTM-002F implemented schema v5 transactional job audit, structured redacted diagnostics and read-only operational summaries. 81 combined tests passed locally. See AUDIT_OBSERVABILITY.md. No real processing or publication enabled; next 002G automated testing and CI.
+
+2026-12-22: YTM-002G added an automated offline gate and Python 3.11–3.14 CI matrix. Local Python 3.12 full gate passed, Python 3.13 source-only gate passed (87 tests each). Hosted CI remains pending verification; see CI_VALIDATION.md. Next: 002H.

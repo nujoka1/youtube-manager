@@ -1,0 +1,240 @@
+"""Standard-library offline validation gate; optional package checks need pip."""
+import argparse
+import ast
+from datetime import datetime, timezone
+import hashlib
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+MIN_TESTS = 87
+FORBIDDEN_IMPORTS = {
+    "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
+    "subprocess", "ctypes", "pickle", "marshal", "importlib", "webbrowser",
+    "multiprocessing",
+}
+FORBIDDEN_OS = {"system", "popen", "fork", "forkpty", "posix_spawn", "posix_spawnp", "startfile"}
+FORBIDDEN_BUILTINS = {"eval", "exec", "__import__"}
+_SECRET_MARKERS = (
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"),
+    re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b"),
+    re.compile(r"\bAIza[A-Za-z0-9_-]{35}\b"),
+    re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b"),
+)
+
+
+class ValidationFailure(RuntimeError):
+    pass
+
+
+def inspect_source(path: Path) -> list[str]:
+    """Narrow AST and hygiene checks; not a sandbox or comprehensive scanner."""
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(path))
+    errors = []
+    if any(pattern.search(source) for pattern in _SECRET_MARKERS):
+        errors.append("possible embedded credential marker (value withheld)")
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                aliases[item.asname or item.name.split(".")[0]] = item.name
+                root = item.name.split(".")[0]
+                if root in FORBIDDEN_IMPORTS or root not in sys.stdlib_module_names | {"youtube_manager"}:
+                    errors.append(f"line {node.lineno}: disallowed import")
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            module = node.module or ""
+            root = module.split(".")[0]
+            if root in FORBIDDEN_IMPORTS or root not in sys.stdlib_module_names | {"youtube_manager"}:
+                errors.append(f"line {node.lineno}: disallowed import")
+            for item in node.names:
+                aliases[item.asname or item.name] = module + "." + item.name
+                if item.name == "*":
+                    errors.append(f"line {node.lineno}: wildcard import")
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        target = node.func
+        if isinstance(target, ast.Name):
+            qualified = aliases.get(target.id, target.id)
+        elif isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
+            qualified = aliases.get(target.value.id, target.value.id) + "." + target.attr
+        else:
+            continue
+        if (qualified in FORBIDDEN_BUILTINS or qualified.removeprefix("builtins.") in FORBIDDEN_BUILTINS
+                or qualified.startswith("os.") and
+                (qualified[3:] in FORBIDDEN_OS or qualified[3:].startswith(("exec", "spawn")))):
+            errors.append(f"line {node.lineno}: disallowed execution primitive")
+    if not source.endswith("\n") or any(line != line.rstrip() for line in source.splitlines()):
+        errors.append("missing final newline or trailing whitespace")
+    # Compile without creating bytecode or importing the module.
+    compile(tree, str(path), "exec")
+    return errors
+
+
+def static_gate() -> dict:
+    paths = sorted((ROOT / "src").rglob("*.py"))
+    issues = []
+    for path in paths:
+        issues.extend(f"{path.relative_to(ROOT)}: {issue}" for issue in inspect_source(path))
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    if config["project"].get("dependencies") != []:
+        issues.append("runtime dependencies changed; review offline policy")
+    if config["project"].get("scripts", {}).get("youtube-manager") != "youtube_manager.cli:main":
+        issues.append("unexpected console entry point")
+    if issues:
+        raise ValidationFailure("; ".join(issues))
+    return {"source_modules_checked": len(paths), "runtime_dependencies": 0,
+            "credential_marker_check": "passed"}
+
+
+def run(command, *, cwd=ROOT, env=None, timeout=180) -> str:
+    result = subprocess.run(command, cwd=cwd, env=env, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    if result.returncode:
+        # Do not include raw subprocess output in durable evidence. Local console
+        # output helps debugging and contains only synthetic test/build inputs.
+        print(result.stdout[-12000:], file=sys.stderr)
+        raise ValidationFailure(f"subprocess failed ({result.returncode})")
+    return result.stdout
+
+
+def test_gate() -> dict:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+    output = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], env=env)
+    return parse_test_summary(output)
+
+
+def parse_test_summary(output: str) -> dict:
+    match = re.search(r"^Ran (\d+) tests? in ", output, re.MULTILINE)
+    if not match or int(match.group(1)) < MIN_TESTS or not output.strip().endswith("\nOK"):
+        raise ValidationFailure("regression count/summary did not meet the gate")
+    return {"tests_passed": int(match.group(1)), "minimum_tests": MIN_TESTS}
+
+
+def package_gate() -> dict:
+    pins = {}
+    for line in (ROOT / "requirements-ci.txt").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            name, version = line.split("==")
+            pins[name] = version
+    actual = {name: importlib.metadata.version(name) for name in pins}
+    if actual != pins:
+        raise ValidationFailure("build tooling versions differ from requirements-ci.txt")
+    with tempfile.TemporaryDirectory(prefix="ytm-validation-") as directory:
+        sandbox = Path(directory)
+        source = sandbox / "source"
+        source.mkdir()
+        shutil.copy2(ROOT / "pyproject.toml", source)
+        shutil.copytree(ROOT / "src", source / "src", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.egg-info"))
+        wheels = sandbox / "wheels"
+        # Build and install entirely offline after provisioning pinned tools.
+        run([sys.executable, "-m", "pip", "wheel", "--no-index", "--no-deps",
+             "--no-build-isolation", "--wheel-dir", str(wheels), str(source)], cwd=sandbox)
+        candidates = list(wheels.glob("*.whl"))
+        if len(candidates) != 1:
+            raise ValidationFailure("expected exactly one wheel")
+        wheel = candidates[0]
+        with zipfile.ZipFile(wheel) as archive:
+            members = archive.namelist()
+            expected = {str(path.relative_to(source / "src"))
+                        for path in (source / "src/youtube_manager").rglob("*.py")}
+            package = {name for name in members if name.startswith("youtube_manager/")}
+            if package != expected or any(not (name in expected or ".dist-info/" in name)
+                                           for name in members):
+                raise ValidationFailure("wheel contents differ from the expected package")
+        venv = sandbox / "venv"
+        run([sys.executable, "-m", "venv", str(venv)], cwd=sandbox)
+        python = venv / "bin/python"
+        console = venv / "bin/youtube-manager"
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env.pop("PYTHONHOME", None)
+        run([str(python), "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], cwd=sandbox, env=env)
+        run([str(python), "-m", "pip", "check"], cwd=sandbox, env=env)
+        dependencies = json.loads(run([str(python), "-I", "-c",
+            "import importlib.metadata as m,json; print(json.dumps(m.requires('youtube-manager') or []))"],
+            cwd=sandbox, env=env))
+        if dependencies:
+            raise ValidationFailure("installed package has unexpected runtime dependencies")
+        db = sandbox / "smoke.sqlite"
+        def invoke(command, *opts):
+            return json.loads(run([str(console), command, *opts], cwd=sandbox, env=env))
+        for output in (invoke("status"), invoke("init-db", "--db", str(db)),
+                       invoke("diagnostics", "--db", str(db)),
+                       invoke("emergency-stop", "--db", str(db))):
+            if output["mode"] != "OFF" or output["publishing_enabled"] or output["paid_calls_enabled"]:
+                raise ValidationFailure("installed CLI violated offline defaults")
+        if not invoke("status", "--db", str(db))["emergency_stop"]:
+            raise ValidationFailure("installed CLI stop did not persist")
+        if [row["action"] for row in invoke("governance-events", "--db", str(db))] != ["INITIALIZED", "EMERGENCY_STOP"]:
+            raise ValidationFailure("installed CLI governance history invalid")
+        return {"build_tools": actual, "wheel_name": wheel.name,
+                "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
+                "clean_venv_install": True, "pip_check": "passed", "offline_cli_smoke": "passed"}
+
+
+def source_digest() -> str:
+    files = [ROOT / "pyproject.toml", ROOT / "requirements-ci.txt", ROOT / ".github/workflows/validate.yml"]
+    for directory in ("src", "tests", "scripts"):
+        files.extend((ROOT / directory).rglob("*.py"))
+    hasher = hashlib.sha256()
+    for path in sorted(set(files)):
+        hasher.update(str(path.relative_to(ROOT)).encode() + b"\0")
+        hasher.update(hashlib.sha256(path.read_bytes()).digest())
+    return hasher.hexdigest()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "output/validation-report.json")
+    parser.add_argument("--source-only", action="store_true", help="Omit packaging; partial evidence only")
+    args = parser.parse_args()
+    report = {"timestamp_utc": datetime.now(timezone.utc).isoformat(),
+              "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
+              "platform": platform.platform(), "source_sha256": source_digest(),
+              "scope": "source_only" if args.source_only else "full_offline",
+              "steps": {}, "result": "failed"}
+    # CI_GIT_SHA is not assumed to represent this workspace; use GITHUB_SHA
+    # only as reported CI metadata, alongside the actual input digest.
+    revision = os.environ.get("GITHUB_SHA")
+    if revision and re.fullmatch("[0-9a-f]{40}", revision):
+        report["ci_reported_revision"] = revision
+    checks = [("static_policy", static_gate), ("regression", test_gate)]
+    if not args.source_only:
+        checks.append(("package", package_gate))
+    else:
+        report["steps"]["package"] = {"status": "not_run"}
+    for name, action in checks:
+        start = time.monotonic()
+        try:
+            detail = action()
+            report["steps"][name] = {"status": "passed", **detail}
+        except Exception as exc:
+            report["steps"][name] = {"status": "failed", "error_type": type(exc).__name__}
+            if isinstance(exc, ValidationFailure):
+                print(str(exc), file=sys.stderr)
+        report["steps"][name]["seconds"] = round(time.monotonic()-start, 3)
+    if all(report["steps"][name]["status"] == "passed" for name, _ in checks):
+        report["result"] = "partial_pass" if args.source_only else "passed"
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+    return 0 if report["result"] in ("passed", "partial_pass") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

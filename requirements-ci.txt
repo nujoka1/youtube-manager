@@ -1,0 +1,4 @@
+# Build tooling only; application runtime has no third-party dependencies.
+setuptools==84.2.1
+wheel==0.48.0
+packaging==26.4
