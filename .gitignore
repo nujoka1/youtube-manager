@@ -1,0 +1,26 @@
+# Local secrets and media
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*token*.json
+client_secret*.json
+credentials*.json
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.py[cod]
+/library/
+/permissions/
+/output/
+/data/
+*.db
+*.sqlite*
+*.mp4
+*.mov
+*.wav
+*.mp3
+/docs/references/*.docx
