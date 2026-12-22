@@ -22,3 +22,9 @@
 - SQLite migration 2 and queue API implemented; 35 combined tests passed, compileall passed (scratch Linux; Python 3.12.16 / SQLite 3.55.0).
 - Exact replays, concurrent registration, conflict denial, cancellation persistence and v1 migration rollback validated. No worker, processing or remote writes enabled. See PERSISTENT_QUEUE.md.
 - Next: YTM-002D worker execution and dependencies (offline synthetic validation only).
+
+### YTM-002D — dependency-aware synthetic worker
+- Baseline commit 68d7709; 35 baseline tests passed.
+- Schema v3, dependency registration and dedicated synthetic-only worker implemented; 51 combined tests passed, compileall passed. Scratch Linux, Python 3.12.16 / SQLite 3.55.0.
+- Ordinary database execution rejected; synthetic claims, dependency ordering, stop, and interruption without replay validated. Real lease expiry/recovery and production execution remain disabled. See SYNTHETIC_WORKER.md.
+- Next: YTM-002E retry, recovery, concurrency and fencing.

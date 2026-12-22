@@ -7,7 +7,7 @@ from typing import Iterator
 from .config import Mode, Policy, RuntimeState
 
 APPLICATION_ID = 0x59544D31  # YTM1
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class DatabaseError(RuntimeError):
@@ -71,6 +71,24 @@ MIGRATION_2 = (
         BEGIN SELECT RAISE(ABORT, 'job identity is immutable'); END""",
     """CREATE TRIGGER job_no_delete BEFORE DELETE ON job
         BEGIN SELECT RAISE(ABORT, 'job identity must be retained'); END""",
+)
+
+
+MIGRATION_3 = (
+    """CREATE TABLE job_dependency (
+        job_id INTEGER NOT NULL REFERENCES job(id),
+        prerequisite_id INTEGER NOT NULL REFERENCES job(id),
+        PRIMARY KEY(job_id, prerequisite_id),
+        CHECK(prerequisite_id < job_id)
+    )""",
+    "CREATE INDEX job_dependency_prerequisite ON job_dependency(prerequisite_id)",
+    """CREATE TRIGGER dependency_no_update BEFORE UPDATE ON job_dependency
+        BEGIN SELECT RAISE(ABORT, 'job dependencies are immutable'); END""",
+    """CREATE TRIGGER dependency_no_delete BEFORE DELETE ON job_dependency
+        BEGIN SELECT RAISE(ABORT, 'job dependencies are immutable'); END""",
+    """CREATE TABLE synthetic_harness (
+        id INTEGER PRIMARY KEY CHECK(id = 1)
+    )""",
 )
 
 
@@ -145,10 +163,18 @@ def initialize(path: Path) -> RuntimeState:
             for statement in MIGRATION_2:
                 conn.execute(statement)
             conn.execute("PRAGMA user_version = 2")
+            version = 2
+        if app_id == APPLICATION_ID and version == 2:
+            _load_state(conn, schema_version=2)
+            for statement in MIGRATION_3:
+                conn.execute(statement)
+            conn.execute("PRAGMA user_version = 3")
         state = _load_state(conn)
         conn.execute("SELECT id, kind, subject_id, idempotency_key, state, attempt, "
                      "lease_until, fencing_token, next_run_at, created_at, updated_at, "
                      "policy_revision FROM job LIMIT 0")
+        conn.execute("SELECT job_id, prerequisite_id FROM job_dependency LIMIT 0")
+        conn.execute("SELECT id FROM synthetic_harness LIMIT 0")
         return state
 
 

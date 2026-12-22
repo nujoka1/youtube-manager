@@ -43,7 +43,7 @@ class JobTests(unittest.TestCase):
     def test_v1_upgrade_preserves_stop_and_events(self):
         self.version_one(stopped=True)
         self.assertTrue(initialize(self.path).emergency_stop)
-        self.assertEqual(self.sql("PRAGMA user_version"), [(2,)])
+        self.assertEqual(self.sql("PRAGMA user_version"), [(3,)])
         self.assertEqual(self.sql("SELECT action FROM governance_event ORDER BY id"),
                          [("INITIALIZED",), ("EMERGENCY_STOP",)])
         self.assertEqual(list_jobs(self.path), ())

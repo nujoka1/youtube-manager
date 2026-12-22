@@ -1,4 +1,4 @@
-"""Durable offline queue registration; no job handler or worker is enabled."""
+"""Durable offline queue registration and dependency relationships."""
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -34,6 +34,7 @@ class InvalidTransition(QueueError):
     """Transition is not supported at this stage."""
 
 
+SYNTHETIC_KINDS = frozenset({"synthetic.pass", "synthetic.fail"})
 _TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", re.ASCII)
 _COLUMNS = ("id, kind, subject_id, idempotency_key, state, attempt, lease_until, "
             "fencing_token, next_run_at, created_at, updated_at, policy_revision")
@@ -72,10 +73,14 @@ class Job:
         except ValueError as exc:
             raise QueueError("Unrecognized job state") from exc
         job = cls(*values)
-        # The later worker states are reserved in the schema but unsupported now.
-        if (job.state not in (JobState.QUEUED, JobState.CANCELLED)
-                or job.attempt != 0 or job.lease_until is not None
-                or job.fencing_token != 0):
+        inert = (job.state in (JobState.QUEUED, JobState.CANCELLED)
+                 and job.attempt == 0 and job.fencing_token == 0)
+        synthetic = (job.kind in SYNTHETIC_KINDS
+                     and job.subject_id.startswith("synthetic:")
+                     and job.state in (JobState.LEASED, JobState.RUNNING,
+                                       JobState.SUCCEEDED, JobState.QUARANTINED)
+                     and job.attempt == 1 and job.fencing_token == 1)
+        if job.lease_until is not None or not (inert or synthetic):
             raise QueueError("Unsupported job execution state")
         return job
 
@@ -87,31 +92,62 @@ def _get(conn: sqlite3.Connection, job_id: int) -> Job:
     return Job.from_row(row)
 
 
-def enqueue(path: Path, *, kind: str, subject_id: str, idempotency_key: str) -> Job:
+def _dependency_ids(conn: sqlite3.Connection, job_id: int) -> tuple[int, ...]:
+    return tuple(row[0] for row in conn.execute(
+        "SELECT prerequisite_id FROM job_dependency WHERE job_id=? ORDER BY prerequisite_id",
+        (job_id,),
+    ))
+
+
+def dependencies(path: Path, job_id: int) -> tuple[int, ...]:
+    _integer(job_id, "job_id", 1, 2**63 - 1)
+    with _connection(path, mode="ro") as conn, _transaction(conn, write=False):
+        _load_state(conn)
+        _get(conn, job_id)
+        return _dependency_ids(conn, job_id)
+
+
+def enqueue(path: Path, *, kind: str, subject_id: str, idempotency_key: str,
+            depends_on: tuple[int, ...] = ()) -> Job:
     """Stage an inert intent, or return the existing job for an exact replay.
 
     The caller supplies the stable key; it identifies one kind/subject for the
-    lifetime of this database. Reusing a key for another intent is an error.
+    lifetime of this database. Dependencies are part of the immutable intent.
+    Reusing a key for another intent is an error.
     No media processing, execution, scheduling or external calls occur.
     """
     _token(kind, "kind", 64)
     _token(subject_id, "subject_id", 128)
     _token(idempotency_key, "idempotency_key", 128)
+    if not isinstance(depends_on, tuple) or len(depends_on) > 64:
+        raise ValueError("Invalid dependency list")
+    for prerequisite_id in depends_on:
+        _integer(prerequisite_id, "prerequisite_id", 1, 2**63 - 1)
+    if len(set(depends_on)) != len(depends_on):
+        raise ValueError("Duplicate dependency")
+    dependency_ids = tuple(sorted(depends_on))
     with _connection(path, mode="rw") as conn, _transaction(conn, write=True):
         state = _load_state(conn)
         row = conn.execute(f"SELECT {_COLUMNS} FROM job WHERE idempotency_key = ?",
                            (idempotency_key,)).fetchone()
         if row is not None:
             job = Job.from_row(row)
-            if (job.kind, job.subject_id) != (kind, subject_id):
+            if ((job.kind, job.subject_id) != (kind, subject_id)
+                    or _dependency_ids(conn, job.id) != dependency_ids):
                 raise IdempotencyConflict("Idempotency key already identifies a different intent")
             return job
         if state.emergency_stop:
             raise QueueError("Emergency stop blocks new job registration")
+        for prerequisite_id in dependency_ids:
+            _get(conn, prerequisite_id)
         cursor = conn.execute(
             "INSERT INTO job(kind, subject_id, idempotency_key, state, policy_revision) "
             "VALUES(?, ?, ?, 'queued', ?)",
             (kind, subject_id, idempotency_key, state.policy.revision),
+        )
+        conn.executemany(
+            "INSERT INTO job_dependency(job_id, prerequisite_id) VALUES(?,?)",
+            ((cursor.lastrowid, prerequisite_id) for prerequisite_id in dependency_ids),
         )
         return _get(conn, cursor.lastrowid)
 

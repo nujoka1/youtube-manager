@@ -1,6 +1,8 @@
 # YTM-002C — Durable offline job queue
 2026-12-22 | Development only; no execution authority.
 
+Historical 002C evidence: schema v3 and a dedicated synthetic worker are documented in [002D](SYNTHETIC_WORKER.md).
+
 ## Design
 Schema version 2 adds job identity, lifecycle state, attempts, lease/fencing
 fields, next-run and creation/update UTC timestamps, and the policy revision at
