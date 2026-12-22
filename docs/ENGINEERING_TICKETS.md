@@ -1,0 +1,24 @@
+# Engineering ticket register
+2026-12-22
+Master plan is the authoritative dependency and acceptance-gate specification.
+| ID | Scope | Status |
+|---|---|---|
+| YTM-000 | Repository governance | In progress |
+| YTM-001 | Requirements and architecture | Pending |
+| YTM-002 | Persistent orchestration | Pending |
+| YTM-003 | Rights and intake | Pending |
+| YTM-004 | Transcription | Pending |
+| YTM-005 | Clip intelligence | Pending |
+| YTM-006 | Media production | Pending |
+| YTM-007 | Metadata and branding | Pending |
+| YTM-008 | Independent quality gate | Pending |
+| YTM-009 | OAuth and private upload | Pending |
+| YTM-010 | Scheduling and supervised publication | Pending |
+| YTM-011 | Analytics | Pending |
+| YTM-012 | Pilot and autonomy qualification | Pending |
+| YTM-013 | Autonomous publishing | Pending |
+| YTM-014 | Adaptive optimization | Pending |
+| YTM-015 | Dashboard and integrations | Pending |
+| YTM-016 | Production operations | Pending |
+
+Each ticket requires scope, dependencies, acceptance tests, evidence, known limitations and a commit or PR reference. No ticket closes on implementation claims alone. Critical defects block release.
