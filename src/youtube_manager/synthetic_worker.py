@@ -7,6 +7,7 @@ import sqlite3
 import re
 
 from .database import _connection, _load_state, _transaction, initialize
+from .diagnostics import trace_operation
 from .jobs import Job, JobState, QueueError, SYNTHETIC_KINDS, MAX_ATTEMPTS, _get, _integer
 
 DEFAULT_LEASE_SECONDS = 30
@@ -31,6 +32,7 @@ class RecoveryReport:
     blocked_dependencies: int
 
 
+@trace_operation("synthetic_initialize")
 def initialize_synthetic(path: Path) -> None:
     """Create a dedicated test DB, never convert an existing database."""
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -110,6 +112,7 @@ def _recover(conn: sqlite3.Connection, now: str, allowed: bool) -> RecoveryRepor
     return RecoveryReport(len(expired), blocked)
 
 
+@trace_operation("synthetic_recover")
 def recover(path: Path) -> RecoveryReport:
     """Run bounded maintenance; no claims or side effects outside SQLite."""
     with _connection(path, mode="rw") as conn, _transaction(conn, write=True):
@@ -168,6 +171,7 @@ def _lease(conn: sqlite3.Connection, claim: Claim, now: str) -> Job:
     return current
 
 
+@trace_operation("synthetic_heartbeat")
 def heartbeat(path: Path, claim: Claim, *, lease_seconds: int = DEFAULT_LEASE_SECONDS) -> Claim:
     _integer(lease_seconds, "lease_seconds", 1, 300)
     with _connection(path, mode="rw") as conn, _transaction(conn, write=True):
@@ -219,6 +223,7 @@ def _complete(path: Path, claim: Claim, outcome: JobState) -> Job:
         return _get(conn, job.id)
 
 
+@trace_operation("synthetic_run_one")
 def run_one(path: Path, *, lease_seconds: int = DEFAULT_LEASE_SECONDS) -> Job | None:
     """Run at most one fixed synthetic intent. A killed worker expires safely."""
     claim = _claim(path, lease_seconds=lease_seconds)

@@ -7,6 +7,7 @@ import re
 import sqlite3
 
 from .database import DatabaseError, _connection, _load_state, _transaction
+from .diagnostics import trace_operation
 
 
 class JobState(StrEnum):
@@ -128,6 +129,7 @@ def dependencies(path: Path, job_id: int) -> tuple[int, ...]:
         return _dependency_ids(conn, job_id)
 
 
+@trace_operation("enqueue")
 def enqueue(path: Path, *, kind: str, subject_id: str, idempotency_key: str,
             depends_on: tuple[int, ...] = ()) -> Job:
     """Stage an inert intent, or return the existing job for an exact replay.
@@ -191,6 +193,7 @@ def list_jobs(path: Path, *, after_id: int = 0, limit: int = 100) -> tuple[Job, 
         return tuple(Job.from_row(row) for row in rows)
 
 
+@trace_operation("cancel")
 def cancel(path: Path, job_id: int) -> Job:
     """Cancel queued work atomically; keep its key reserved permanently."""
     _integer(job_id, "job_id", 1, 2**63 - 1)

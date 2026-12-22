@@ -1,6 +1,8 @@
 # YTM-002E — Synthetic leases, retries and recovery
 2026-12-22 | Dedicated offline fixture only; real processing remains OFF.
 
+Historical 002E evidence: schema v5 audit/diagnostics extend this foundation; see [002F](AUDIT_OBSERVABILITY.md).
+
 ## Schema and lifecycle
 Schema 4 adds failure_reason, a lease expiry index, and a randomly generated
 synthetic harness instance ID. An upgrade of a v3 marked synthetic database

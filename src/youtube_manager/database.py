@@ -7,7 +7,7 @@ from typing import Iterator
 from .config import Mode, Policy, RuntimeState
 
 APPLICATION_ID = 0x59544D31  # YTM1
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 class DatabaseError(RuntimeError):
@@ -109,12 +109,75 @@ MIGRATION_4 = (
 )
 
 
+AUDIT_REASON_CODES = (
+    "legacy_unleased_claim", "legacy_quarantine", "emergency_stop",
+    "retry_exhausted:lease_expired", "retry_exhausted:synthetic_transient",
+    "lease_expired", "synthetic_transient", "synthetic_permanent",
+    "dependency_failed", "redacted",
+)
+_REASON_VALUES = ",".join("'" + code + "'" for code in AUDIT_REASON_CODES)
+_STATE_VALUES = "'queued','leased','running','succeeded','retry_wait','quarantined','cancelled'"
+
+
+def _audit_reason(column: str) -> str:
+    # Constant SQL expressions only; no user input or free-text failure details.
+    return (f"CASE WHEN {column} IS NULL THEN NULL "
+            f"WHEN {column} IN ({_REASON_VALUES}) THEN {column} ELSE 'redacted' END")
+
+
+MIGRATION_5 = (
+    f"""CREATE TABLE job_event (
+        id INTEGER PRIMARY KEY,
+        timestamp_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        job_id INTEGER NOT NULL REFERENCES job(id),
+        event_type TEXT NOT NULL CHECK(event_type IN
+            ('baseline_snapshot','registered','state_changed','lease_changed','execution_metadata_changed')),
+        from_state TEXT CHECK(from_state IN ({_STATE_VALUES})),
+        to_state TEXT NOT NULL CHECK(to_state IN ({_STATE_VALUES})),
+        attempt INTEGER NOT NULL CHECK(typeof(attempt)='integer' AND attempt>=0),
+        fencing_token INTEGER NOT NULL CHECK(typeof(fencing_token)='integer' AND fencing_token>=0),
+        policy_revision INTEGER NOT NULL REFERENCES policy_revision(revision),
+        reason_code TEXT CHECK(reason_code IN ({_REASON_VALUES}))
+    )""",
+    "CREATE INDEX job_event_by_job ON job_event(job_id,id)",
+    f"""INSERT INTO job_event(job_id,event_type,from_state,to_state,attempt,fencing_token,policy_revision,reason_code)
+        SELECT id,'baseline_snapshot',NULL,state,attempt,fencing_token,policy_revision,
+               {_audit_reason("failure_reason")} FROM job ORDER BY id""",
+    f"""CREATE TRIGGER job_event_insert AFTER INSERT ON job BEGIN
+        INSERT INTO job_event(job_id,event_type,from_state,to_state,attempt,fencing_token,policy_revision,reason_code)
+        VALUES(NEW.id,'registered',NULL,NEW.state,NEW.attempt,NEW.fencing_token,NEW.policy_revision,
+               {_audit_reason("NEW.failure_reason")});
+    END""",
+    f"""CREATE TRIGGER job_event_update AFTER UPDATE OF state,attempt,fencing_token,lease_until,next_run_at,failure_reason ON job
+        WHEN OLD.state IS NOT NEW.state OR OLD.attempt IS NOT NEW.attempt
+          OR OLD.fencing_token IS NOT NEW.fencing_token OR OLD.lease_until IS NOT NEW.lease_until
+          OR OLD.next_run_at IS NOT NEW.next_run_at OR OLD.failure_reason IS NOT NEW.failure_reason
+        BEGIN
+        INSERT INTO job_event(job_id,event_type,from_state,to_state,attempt,fencing_token,policy_revision,reason_code)
+        VALUES(NEW.id, CASE WHEN OLD.state IS NOT NEW.state THEN 'state_changed'
+                            WHEN OLD.lease_until IS NOT NEW.lease_until THEN 'lease_changed'
+                            ELSE 'execution_metadata_changed' END,
+               OLD.state,NEW.state,NEW.attempt,NEW.fencing_token,NEW.policy_revision,
+               {_audit_reason("NEW.failure_reason")});
+        END""",
+    """CREATE TRIGGER job_event_no_update BEFORE UPDATE ON job_event
+        BEGIN SELECT RAISE(ABORT,'job audit history is append-only'); END""",
+    """CREATE TRIGGER job_event_no_delete BEFORE DELETE ON job_event
+        BEGIN SELECT RAISE(ABORT,'job audit history is append-only'); END""",
+    """CREATE TRIGGER governance_event_no_update BEFORE UPDATE ON governance_event
+        BEGIN SELECT RAISE(ABORT,'governance audit history is append-only'); END""",
+    """CREATE TRIGGER governance_event_no_delete BEFORE DELETE ON governance_event
+        BEGIN SELECT RAISE(ABORT,'governance audit history is append-only'); END""",
+)
+
+
 @contextmanager
 def _connection(path: Path, *, mode: str) -> Iterator[sqlite3.Connection]:
     # URI modes prevent accidental creation during reads or stop requests.
     uri = path.resolve().as_uri() + "?mode=" + mode
     with _closing_connection(uri) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA recursive_triggers = ON")
         conn.execute("PRAGMA busy_timeout = 5000")
         if mode != "ro":
             conn.execute("PRAGMA synchronous = FULL")
@@ -192,12 +255,20 @@ def initialize(path: Path) -> RuntimeState:
             for statement in MIGRATION_4:
                 conn.execute(statement)
             conn.execute("PRAGMA user_version = 4")
+            version = 4
+        if app_id == APPLICATION_ID and version == 4:
+            _load_state(conn, schema_version=4)
+            for statement in MIGRATION_5:
+                conn.execute(statement)
+            conn.execute("PRAGMA user_version = 5")
         state = _load_state(conn)
         conn.execute("SELECT id, kind, subject_id, idempotency_key, state, attempt, "
                      "lease_until, fencing_token, next_run_at, created_at, updated_at, "
                      "policy_revision, failure_reason FROM job LIMIT 0")
         conn.execute("SELECT job_id, prerequisite_id FROM job_dependency LIMIT 0")
         conn.execute("SELECT id, instance_id FROM synthetic_harness LIMIT 0")
+        conn.execute("SELECT id,timestamp_utc,job_id,event_type,from_state,to_state,attempt,"
+                     "fencing_token,policy_revision,reason_code FROM job_event LIMIT 0")
         return state
 
 

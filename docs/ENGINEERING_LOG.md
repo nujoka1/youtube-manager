@@ -34,3 +34,8 @@
 - 66 combined tests passed; compileall passed (scratch Linux, Python 3.12.16 / SQLite 3.55.0). Real subprocess kill, natural expiry, retry delay and completion in new subprocess verified. See LEASE_RECOVERY.md.
 - No real content processing/external calls. Automated worker maintenance, audit, target-host and production qualification pending.
 - Next: YTM-002F logging and audit events.
+
+### YTM-002F — audit and observability foundation
+- Baseline 3a142a2: 66 tests passed. Schema v5 transactional job audit, append-only guards, redacted structured diagnostics and read-only CLI counters implemented.
+- 81 combined tests passed; compileall passed; CLI JSON verified. Scratch Linux, Python 3.12.16 / SQLite 3.55.0. See AUDIT_OBSERVABILITY.md.
+- No authenticated actor, tamper-evident log, external monitoring or production gate closure. Next: YTM-002G CI.
