@@ -1,60 +1,34 @@
-# YouTube Manager — Master Engineering Plan
-Version 0.1 | 2026-12-22 | Living specification
+# Engineering ticket register
+2026-12-22
+Master plan is the authoritative dependency and acceptance-gate specification.
+| ID | Scope | Status |
+|---|---|---|
+| YTM-000 | Repository governance | In progress |
+| YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
+| YTM-002 | Persistent orchestration | Accepted — offline development only (002A–002H); production NO-GO |
+| YTM-003 | Rights and intake | Next — offline implementation only under owner exception |
+| YTM-004 | Transcription | Pending |
+| YTM-005 | Clip intelligence | Pending |
+| YTM-006 | Media production | Pending |
+| YTM-007 | Metadata and branding | Pending |
+| YTM-008 | Independent quality gate | Pending |
+| YTM-009 | OAuth and private upload | Pending |
+| YTM-010 | Scheduling and supervised publication | Pending |
+| YTM-011 | Analytics | Pending |
+| YTM-012 | Pilot and autonomy qualification | Pending |
+| YTM-013 | Autonomous publishing | Pending |
+| YTM-014 | Adaptive optimization | Pending |
+| YTM-015 | Dashboard and integrations | Pending |
+| YTM-016 | Production operations | Pending |
 
-## Mission
-Build an autonomous AI content operations platform. The owner supplies authorized source recordings; the system discovers, produces, verifies, schedules and ultimately publishes derivative content without routine human intervention. Sermons are the first supported workflow. Autonomous public publishing is a target, not an enabled capability.
+Each ticket requires scope, dependencies, acceptance tests, evidence, known limitations and a commit or PR reference. No ticket closes on implementation claims alone. Critical defects block release.
 
-## Source design and decisions
-Claude's 22 December 2026 design proposes a local Python/SQLite/faster-whisper/FFmpeg/Streamlit pipeline, ministry permissions, contextual review, manual publishing and a four-week pilot. Retain these foundations while replacing permanent per-clip approval with policy-governed autonomy after validation. Preserve the original document separately.
-Use a modular monolith, persistent job state and provider adapters; defer distributed services, PostgreSQL, React, MCP and browser extensions until justified. AI proposes content; deterministic software enforces permissions, state transitions and publication limits. No AI component may override compliance or change its own safety policy.
-
-## Operating policy
-Provisional owner settings: maximum five Shorts/day and two long-form videos/week (37 total/week), preferred Shorts duration 30–90 seconds, captions and thumbnails enabled, analytics optimization enabled, automatic comment responses disabled. Initial mode supervised; target autonomous. Limits are ceilings, never quotas. No suitable clip means no publication.
-Rights must cover the recording, derivative works, distribution and monetization where applicable, including third-party audio. Preserve source attribution and links. No generated preacher voice, face or words. Context review must detect omitted qualifications, irony and quotations. Approval binds to immutable content revision; edits invalidate it. Recheck rights before export and publication. Withdrawn rights block new work and flag existing publications for owner action.
-Treat transcripts and comments as untrusted data. Keep secrets and source media out of Git. Provide emergency stop, audit trail, bounded retries, quarantine and manual recovery.
-
-## Architecture and workflow
-Authorized source intake -> hash and rights verification -> persistent job -> timestamped ASR -> semantic segmentation -> candidate discovery -> context and caption validation -> FFmpeg render/reframe -> metadata and branding -> independent quality gate -> schedule -> authorized YouTube API publication -> analytics feedback.
-Use local watched folder first; support Drive/object storage later. Private YouTube upload detection is a desired workflow, but the Data API does not provide general source-video download. Retain original media separately and associate YouTube IDs. Validate API scopes, quota, audit and public-upload eligibility before enabling publication.
-SQLite stores permissions, recordings, transcript revisions, candidates, render artifacts, jobs, approvals, publication intents, remote IDs, metrics and events. Store source hashes, model/prompt versions and artifact hashes. Jobs use leases, checkpoints, bounded retry and idempotency; ambiguous upload outcomes require reconciliation rather than blind retry. Separate publishing credentials and enforce fail-closed policy.
-
-## Roadmap and acceptance gates
-| Ticket | Deliverable | Depends on | Acceptance |
-|---|---|---|---|
-| YTM-000 | Repository and governance | — | Plan, original reference, ignore rules and ticket register committed |
-| YTM-001 | Requirements and architecture | 000 | Owner confirms scope, hardware, languages, rights and operating limits |
-| YTM-002 | Persistent orchestration | 001 | Crash/restart tests preserve state and prevent duplicate work |
-| YTM-003 | Rights and intake | 002 | Missing/expired/revoked rights rejected; source hashes verified |
-| YTM-004 | Transcription | 003 | Timestamp and language-specific quality evaluated on authorized recordings |
-| YTM-005 | Clip intelligence | 004 | Candidates grounded in source; misleading clips rejected; zero output allowed |
-| YTM-006 | Media production | 005 | Rendered clips pass audio/video/caption checks and manual crop review |
-| YTM-007 | Metadata and branding | 006 | Accurate attribution, titles and scripture references validated |
-| YTM-008 | Independent quality gate | 007 | Invalid rights, stale approval, misleading context and corrupt output blocked |
-| YTM-009 | OAuth and private upload | 008 | Least privilege, token recovery, quota handling and duplicate prevention tested |
-| YTM-010 | Scheduling and supervised publication | 009 | Limits, time zones, approval and emergency stop tested; public API eligibility verified |
-| YTM-011 | Analytics | 010 | Metrics reconciled against YouTube Studio; unavailable metrics identified |
-| YTM-012 | Pilot and autonomy qualification | 011 | Three authorized sermons and at least ten suitable reviewed clips where available; four-week supervised pilot; thresholds agreed and met |
-| YTM-013 | Autonomous publishing | 012 | Explicit owner enablement, compliance clearance, fail-closed and recovery tests pass |
-| YTM-014 | Adaptive optimization | 013 | Controlled experiments; no autonomous safety-policy changes |
-| YTM-015 | Dashboard and integrations | 012 | Add only validated workflow improvements; MCP/extension optional |
-| YTM-016 | Production operations | 013 | Backup/restore, security, monitoring, incident response and rollback validated |
-
-## Testing and risks
-Unit, integration and acceptance tests; mocked API failures; synthetic media fixtures; crash injection; permission revocation; stale approval; prompt injection; duplicate publication; quota exhaustion; token expiry; backup restore. No production release without evidence. Track transcription error, caption timing, context review outcomes, render failure, time per clip, manual effort and duplicate uploads. Define thresholds before pilot. Copyright authorization is distinct from monetization eligibility; reused-content policy and current API restrictions require verification. Hardware throughput and language support remain unverified.
-
-## Progress log
-2026-12-22: Owner created private nujoka1/youtube-manager, cloned main and confirmed clean working tree. GitHub metadata independently confirms private visibility and push access. Product objective revised from assisted sermon production to autonomous content operations. This plan records proposed architecture; no implementation or YouTube connection verified. YTM-000 in progress. Next: preserve original reference and establish repository hygiene, then YTM-001.
-
-2026-12-22: Owner's limited hardware-independent development exception recorded in OWNER_CONFIGURATION.md. YTM-002A/002B implemented and tested locally (17 combined unit/integration tests; Python 3.12.16, SQLite 3.55.0). The SQLite foundation only accepts OFF mode, retains policy revision and emergency-stop state across reopen, and exposes no processing, paid calls or publishing. See FOUNDATION_DATABASE.md for evidence and limits. YTM-000/001 remain open; YTM-002 acceptance remains pending. Next: 002C durable job queue.
-
-2026-12-22: YTM-002C implemented SQLite schema v2 and inert durable job registration, bounded reads, duplicate-key conflict rejection and cancellation. All 35 combined tests passed locally; governance remains OFF. See PERSISTENT_QUEUE.md. Worker execution, leases, dependencies, recovery, CI and independent acceptance remain pending. Next: 002D.
-
-2026-12-22: YTM-002D implemented schema v3, acyclic dependency registration and a dedicated synthetic-only worker. 51 combined tests passed locally. Real processing remains OFF; no actual lease/retry/recovery qualification. See SYNTHETIC_WORKER.md. Next: 002E.
-
-2026-12-22: YTM-002E implemented schema v4, isolated synthetic lease expiry, explicit heartbeat, retries, claim fencing and dependency failure propagation. 66 combined tests passed locally, including actual subprocess termination and recovery. No real worker or external side effects. See LEASE_RECOVERY.md. Next: 002F logging and audit.
-
-2026-12-22: YTM-002F implemented schema v5 transactional job audit, structured redacted diagnostics and read-only operational summaries. 81 combined tests passed locally. See AUDIT_OBSERVABILITY.md. No real processing or publication enabled; next 002G automated testing and CI.
-
-2026-12-22: YTM-002G added an automated offline gate and Python 3.11–3.14 CI matrix. Local Python 3.12 full gate passed, Python 3.13 source-only gate passed (87 tests each). Hosted CI run 51169616495 verified successful on all four supported matrix lanes (87 tests per lane and full package gates); see CI_VALIDATION.md. Next: 002H.
-
-2026-12-22: YTM-002H fresh-copy acceptance (bbda680, 44 git blob hashes matched) reproduced an audit schema deficiency and implemented fail-closed required schema verification. 95 tests passed locally; hosted remediation verification pending. See FOUNDATION_ACCEPTANCE.md. No production gate closed.
+## YTM-002 implementation sequence
+- 002A: offline Python foundation; 2 baseline unit tests passed.
+- 002B: transactional SQLite state/configuration; local tests passed; see [evidence](FOUNDATION_DATABASE.md).
+- 002C: persistent job queue; local tests passed; see [evidence](PERSISTENT_QUEUE.md).
+- 002D: dependency-aware dedicated synthetic worker; local tests passed; see [evidence](SYNTHETIC_WORKER.md).
+- 002E: synthetic lease recovery, retries, fencing and dependency propagation; local tests passed; see [evidence](LEASE_RECOVERY.md).
+- 002F: transactional lifecycle audit and redacted diagnostics; local tests passed; see [evidence](AUDIT_OBSERVABILITY.md).
+- 002G: automated offline validation and CI workflow; local and four-lane hosted CI passed; see [evidence](CI_VALIDATION.md).
+- 002H: fresh-copy acceptance and audit schema remediation; 95 local tests passed and four hosted lanes passed; see [evidence](FOUNDATION_ACCEPTANCE.md).

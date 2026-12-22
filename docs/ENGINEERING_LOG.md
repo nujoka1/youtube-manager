@@ -51,3 +51,5 @@
 - Fresh GitHub copy at bbda680: 44 Git blob hashes matched, 87 baseline tests and offline package gate passed.
 - Reproduced missing audit trigger allowing unlogged job; remedied with required schema definition checks against in-memory migrated reference. 95 tests passed locally on 3.12 (full gate) and 3.13 (source-only gate); 12 concurrent subprocess registrations produced one job/event, stopped DB backup restore and cross-SQLite open passed. See FOUNDATION_ACCEPTANCE.md.
 - Hosted verification of remediation pending. No production gate closed.
+
+- Hosted run 51170763850 verified successful on remediation commit a597453; each of four matrix lanes passed the full gate (95 tests), logs and digest matched. Scoped YTM-002 offline development accepted; production NO-GO. Next: YTM-003 rights and intake offline design/implementation under the existing exception. See FOUNDATION_ACCEPTANCE.md.

@@ -51,7 +51,7 @@ explicit qualification. No live production data was involved.
 | Full package and CLI smoke | clean Python 3.12 install, no runtime deps, pip check | Pass locally |
 | Python 3.13 source compatibility | 95 tests and static gate; no pip/ensurepip for local package check | Pass, partial locally |
 | Python/SQLite cross-version open | fresh schema 5 created on 3.12/SQLite 3.55 opened on 3.13/SQLite 3.46 and vice versa | Pass locally |
-| Hosted full matrix on remediation | workflow triggered upon code commit | Pending verification |
+| Hosted full matrix on remediation | run 51170763850; all four lanes and matching logs | Pass |
 | Owner target-host, hardware, production qualification | not available | Not run |
 
 Evidence: [baseline](evidence/YTM-002H-baseline-python312.json),
@@ -62,8 +62,8 @@ minimum regression count increased to 95. Local source fingerprint in both
 reports matches; no actual commit identity assigned to the scratch copy.
 
 ## Decision boundary
-Conditional development-stage approval requires successful hosted matrix on
-the remediation. YTM-000/001 remain open under the owner's previously recorded
+Development-stage acceptance: PASS. Hosted full matrix on the remediation
+completed successfully; the scoped YTM-002 foundation is accepted. YTM-000/001 remain open under the owner's previously recorded
 hardware-independent development exception. YTM-003 may proceed only as
 offline implementation/tests after foundation acceptance; no rights grant is
 assumed and no actual source intake is authorized by this result. Production
@@ -73,3 +73,6 @@ tamper-evident audit, branch protection, full static type/lint/CVE audit,
 storage limits, actual target host, active-worker backup/recovery, power/disk
 failure, clock anomalies, service/worker resource control and future remote
 reconciliation. No G0–G5 gate is closed.
+
+## Hosted remediation evidence and closure
+[Run #3](https://github.com/nujoka1/youtube-manager/actions/runs/51170763850) completed successfully for a59745333aed381a9161220e362f5482895b5d36. Python 3.11.18, 3.12.16, 3.13.18 and 3.14.10 all passed 95 tests, static checks, offline wheel build, clean install, pip check and CLI smoke. The four logs were read and parsed; each CI revision matches the implementation commit and each source digest matches the remediated local reports. [Extracted hosted reports](evidence/YTM-002H-hosted-run-3.json). Closure applies only to offline orchestration development; not production or G0–G5. Evidence-only documentation changes leave the validated source digest unchanged.

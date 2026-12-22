@@ -1,0 +1,176 @@
+{
+  "run_id": 51170763850,
+  "run_url": "https://github.com/nujoka1/youtube-manager/actions/runs/51170763850",
+  "tested_commit": "a59745333aed381a9161220e362f5482895b5d36",
+  "conclusion": "success",
+  "reports": [
+    {
+      "job_id": 158039699442,
+      "report": {
+        "timestamp_utc": "2026-12-22T21:10:49.249411+00:00",
+        "python": "3.11.18",
+        "sqlite": "3.45.1",
+        "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+        "source_sha256": "7ce5f46ed7f2889c83defc841e3a892b2dc4f2dc39485be343cfafb197f8a21b",
+        "scope": "full_offline",
+        "steps": {
+          "static_policy": {
+            "status": "passed",
+            "source_modules_checked": 8,
+            "runtime_dependencies": 0,
+            "credential_marker_check": "passed",
+            "seconds": 0.017
+          },
+          "regression": {
+            "status": "passed",
+            "tests_passed": 95,
+            "minimum_tests": 95,
+            "seconds": 3.859
+          },
+          "package": {
+            "status": "passed",
+            "build_tools": {
+              "setuptools": "84.2.1",
+              "wheel": "0.48.0",
+              "packaging": "26.4"
+            },
+            "wheel_name": "youtube_manager-0.1.0-py3-none-any.whl",
+            "wheel_sha256": "9582311aa2a300a89af201bc1da7ac4a37aaec95777300e73e63d60c3910d899",
+            "clean_venv_install": true,
+            "pip_check": "passed",
+            "offline_cli_smoke": "passed",
+            "seconds": 5.447
+          }
+        },
+        "result": "passed",
+        "ci_reported_revision": "a59745333aed381a9161220e362f5482895b5d36"
+      }
+    },
+    {
+      "job_id": 158039699278,
+      "report": {
+        "timestamp_utc": "2026-12-22T21:10:42.315092+00:00",
+        "python": "3.12.16",
+        "sqlite": "3.45.1",
+        "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+        "source_sha256": "7ce5f46ed7f2889c83defc841e3a892b2dc4f2dc39485be343cfafb197f8a21b",
+        "scope": "full_offline",
+        "steps": {
+          "static_policy": {
+            "status": "passed",
+            "source_modules_checked": 8,
+            "runtime_dependencies": 0,
+            "credential_marker_check": "passed",
+            "seconds": 0.018
+          },
+          "regression": {
+            "status": "passed",
+            "tests_passed": 95,
+            "minimum_tests": 95,
+            "seconds": 4.107
+          },
+          "package": {
+            "status": "passed",
+            "build_tools": {
+              "setuptools": "84.2.1",
+              "wheel": "0.48.0",
+              "packaging": "26.4"
+            },
+            "wheel_name": "youtube_manager-0.1.0-py3-none-any.whl",
+            "wheel_sha256": "14c6f8c8d25b2ea3cea528c69b3836d2fb68895c0a16408dc389bb1f8f553a5c",
+            "clean_venv_install": true,
+            "pip_check": "passed",
+            "offline_cli_smoke": "passed",
+            "seconds": 3.283
+          }
+        },
+        "result": "passed",
+        "ci_reported_revision": "a59745333aed381a9161220e362f5482895b5d36"
+      }
+    },
+    {
+      "job_id": 158039698777,
+      "report": {
+        "timestamp_utc": "2026-12-22T21:10:44.981375+00:00",
+        "python": "3.13.18",
+        "sqlite": "3.45.1",
+        "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+        "source_sha256": "7ce5f46ed7f2889c83defc841e3a892b2dc4f2dc39485be343cfafb197f8a21b",
+        "scope": "full_offline",
+        "steps": {
+          "static_policy": {
+            "status": "passed",
+            "source_modules_checked": 8,
+            "runtime_dependencies": 0,
+            "credential_marker_check": "passed",
+            "seconds": 0.034
+          },
+          "regression": {
+            "status": "passed",
+            "tests_passed": 95,
+            "minimum_tests": 95,
+            "seconds": 4.822
+          },
+          "package": {
+            "status": "passed",
+            "build_tools": {
+              "setuptools": "84.2.1",
+              "wheel": "0.48.0",
+              "packaging": "26.4"
+            },
+            "wheel_name": "youtube_manager-0.1.0-py3-none-any.whl",
+            "wheel_sha256": "6a7b486447bcab0d29d0c7323025907e8a8611e19e0f7429f84b180c8df324cf",
+            "clean_venv_install": true,
+            "pip_check": "passed",
+            "offline_cli_smoke": "passed",
+            "seconds": 5.358
+          }
+        },
+        "result": "passed",
+        "ci_reported_revision": "a59745333aed381a9161220e362f5482895b5d36"
+      }
+    },
+    {
+      "job_id": 158039699636,
+      "report": {
+        "timestamp_utc": "2026-12-22T21:10:45.420288+00:00",
+        "python": "3.14.10",
+        "sqlite": "3.45.1",
+        "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+        "source_sha256": "7ce5f46ed7f2889c83defc841e3a892b2dc4f2dc39485be343cfafb197f8a21b",
+        "scope": "full_offline",
+        "steps": {
+          "static_policy": {
+            "status": "passed",
+            "source_modules_checked": 8,
+            "runtime_dependencies": 0,
+            "credential_marker_check": "passed",
+            "seconds": 0.037
+          },
+          "regression": {
+            "status": "passed",
+            "tests_passed": 95,
+            "minimum_tests": 95,
+            "seconds": 5.518
+          },
+          "package": {
+            "status": "passed",
+            "build_tools": {
+              "setuptools": "84.2.1",
+              "wheel": "0.48.0",
+              "packaging": "26.4"
+            },
+            "wheel_name": "youtube_manager-0.1.0-py3-none-any.whl",
+            "wheel_sha256": "6a7b486447bcab0d29d0c7323025907e8a8611e19e0f7429f84b180c8df324cf",
+            "clean_venv_install": true,
+            "pip_check": "passed",
+            "offline_cli_smoke": "passed",
+            "seconds": 5.404
+          }
+        },
+        "result": "passed",
+        "ci_reported_revision": "a59745333aed381a9161220e362f5482895b5d36"
+      }
+    }
+  ]
+}
