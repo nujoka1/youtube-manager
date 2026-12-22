@@ -7,7 +7,7 @@ from typing import Iterator
 from .config import Mode, Policy, RuntimeState
 
 APPLICATION_ID = 0x59544D31  # YTM1
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class DatabaseError(RuntimeError):
@@ -49,6 +49,31 @@ MIGRATION_1 = (
 )
 
 
+MIGRATION_2 = (
+    """CREATE TABLE job (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL CHECK(length(kind) BETWEEN 1 AND 64),
+        subject_id TEXT NOT NULL CHECK(length(subject_id) BETWEEN 1 AND 128),
+        idempotency_key TEXT NOT NULL UNIQUE CHECK(length(idempotency_key) BETWEEN 1 AND 128),
+        state TEXT NOT NULL CHECK(state IN ('queued','leased','running','succeeded',
+            'retry_wait','quarantined','cancelled')),
+        attempt INTEGER NOT NULL DEFAULT 0 CHECK(typeof(attempt) = 'integer' AND attempt >= 0),
+        lease_until TEXT,
+        fencing_token INTEGER NOT NULL DEFAULT 0 CHECK(typeof(fencing_token) = 'integer' AND fencing_token >= 0),
+        next_run_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        policy_revision INTEGER NOT NULL REFERENCES policy_revision(revision)
+    )""",
+    "CREATE INDEX job_queue_order ON job(state, next_run_at, id)",
+    """CREATE TRIGGER job_identity_no_update
+        BEFORE UPDATE OF id, kind, subject_id, idempotency_key, policy_revision, created_at ON job
+        BEGIN SELECT RAISE(ABORT, 'job identity is immutable'); END""",
+    """CREATE TRIGGER job_no_delete BEFORE DELETE ON job
+        BEGIN SELECT RAISE(ABORT, 'job identity must be retained'); END""",
+)
+
+
 @contextmanager
 def _connection(path: Path, *, mode: str) -> Iterator[sqlite3.Connection]:
     # URI modes prevent accidental creation during reads or stop requests.
@@ -81,9 +106,9 @@ def _transaction(conn: sqlite3.Connection, *, write: bool) -> Iterator[None]:
         raise
 
 
-def _load_state(conn: sqlite3.Connection) -> RuntimeState:
+def _load_state(conn: sqlite3.Connection, *, schema_version: int = SCHEMA_VERSION) -> RuntimeState:
     if (conn.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID
-            or conn.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION):
+            or conn.execute("PRAGMA user_version").fetchone()[0] != schema_version):
         raise DatabaseError("Unrecognized or unsupported database schema")
     rows = conn.execute("""
         SELECT s.mode, s.emergency_stop, p.revision, p.language, p.timezone,
@@ -103,7 +128,7 @@ def _load_state(conn: sqlite3.Connection) -> RuntimeState:
 
 
 def initialize(path: Path) -> RuntimeState:
-    """Create version one atomically; existing installations are never reset."""
+    """Apply supported migrations atomically; never reset existing state."""
     with _connection(path, mode="rwc") as conn, _transaction(conn, write=True):
         app_id = conn.execute("PRAGMA application_id").fetchone()[0]
         version = conn.execute("PRAGMA user_version").fetchone()[0]
@@ -113,8 +138,18 @@ def initialize(path: Path) -> RuntimeState:
             for statement in MIGRATION_1:
                 conn.execute(statement)
             conn.execute(f"PRAGMA application_id = {APPLICATION_ID}")
-            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-        return _load_state(conn)
+            conn.execute("PRAGMA user_version = 1")
+            app_id, version = APPLICATION_ID, 1
+        if app_id == APPLICATION_ID and version == 1:
+            _load_state(conn, schema_version=1)
+            for statement in MIGRATION_2:
+                conn.execute(statement)
+            conn.execute("PRAGMA user_version = 2")
+        state = _load_state(conn)
+        conn.execute("SELECT id, kind, subject_id, idempotency_key, state, attempt, "
+                     "lease_until, fencing_token, next_run_at, created_at, updated_at, "
+                     "policy_revision FROM job LIMIT 0")
+        return state
 
 
 def read_state(path: Path) -> RuntimeState:

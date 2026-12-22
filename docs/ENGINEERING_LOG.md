@@ -16,3 +16,9 @@
 - 002B: SQLite policy/state migration, strict OFF mode, persistent stop, and fail-closed CLI; 17 tests passed (combined), compileall passed. Python 3.12.16 / SQLite 3.55.0. See FOUNDATION_DATABASE.md.
 - Original design archive, host tests, authentication, full audit, rights, budget and deployment gates remain outstanding. No remote service or paid call invoked.
 - Next: YTM-002C persistent job queue.
+
+### YTM-002C — durable offline queue
+- Previous foundation verified at eb2c07d; 17 baseline tests passed.
+- SQLite migration 2 and queue API implemented; 35 combined tests passed, compileall passed (scratch Linux; Python 3.12.16 / SQLite 3.55.0).
+- Exact replays, concurrent registration, conflict denial, cancellation persistence and v1 migration rollback validated. No worker, processing or remote writes enabled. See PERSISTENT_QUEUE.md.
+- Next: YTM-002D worker execution and dependencies (offline synthetic validation only).

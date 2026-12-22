@@ -1,6 +1,8 @@
 # YTM-002B — Configuration and SQLite foundation
 2026-12-22. Hardware-independent development only.
 
+Historical YTM-002B evidence: current schema advances to version 2 in [YTM-002C](PERSISTENT_QUEUE.md).
+
 ## Local development
 From the repository root, use a private, owner-controlled directory:
 ```bash
