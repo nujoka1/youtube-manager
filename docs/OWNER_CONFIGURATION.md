@@ -1,0 +1,2 @@
+# Owner configuration
+Confirmed 2026-12-22: both local intake and private YouTube association with retained original; English; Ubuntu nujoka-primary; paid APIs permitted subject to explicit budget approval; monetization intended. Owner explicitly permits hardware-independent development while validation gates remain open. No paid calls, remote writes or production publishing authorized. Hardware, original archive, rights, timezone, notification channel and actual budget remain outstanding. This is a limited development exception to YTM-000/001 dependencies, not gate closure.
