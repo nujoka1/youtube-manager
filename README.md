@@ -1,2 +1,16 @@
-# youtube-manager
-Autonomous AI-powered YouTube content production and channel management platform
+# YouTube Manager
+
+Autonomous AI-powered YouTube content production and channel management. Initial workflow: authorized sermons to captioned, context-preserving clips and eventual policy-governed public publication.
+
+**Status:** planning; no runtime or YouTube account integration yet. Public publishing must remain disabled until qualification.
+
+## Engineering documentation
+- [Master engineering plan](docs/MASTER_ENGINEERING_PLAN.md)
+- [Architecture decisions](docs/DECISION_REGISTER.md)
+- [Engineering tickets](docs/ENGINEERING_TICKETS.md)
+- [Engineering log](docs/ENGINEERING_LOG.md)
+- [Security](docs/SECURITY.md)
+- [Claude design summary](docs/references/CLAUDE_DESIGN_SUMMARY.md)
+
+## Development policy
+Implement one dependency-ordered ticket at a time with acceptance evidence. Never commit credentials, private media or permission records. AI suggestions cannot override rights, quality or publication policy.
