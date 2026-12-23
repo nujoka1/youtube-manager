@@ -62,3 +62,6 @@
 ### Live-test destination registration
 - Owner supplied the intended live-test channel URL: https://www.youtube.com/channel/UCyEKDvEUls7yhgG8sJnLJUQ (channel ID `UCyEKDvEUls7yhgG8sJnLJUQ`). This identifies the intended destination only; public display name, ownership, authenticated access and content rights have not been verified. Proposed acceptance requirement: the read-only OAuth verification must return this exact channel ID before any channel-bound operation can be considered; mismatch, missing identity or ambiguous identity must deny progression. No OAuth session, upload, remote account change, or publishing performed; application remains OFF.
 - Documentation-only registration. Next: YTM-003 rights and intake offline design under the existing exception; authenticated read-only channel verification is a separate gate.
+
+### YTM-003A — rights and intake design
+- YTM-003A rights and intake architecture recorded in RIGHTS_INTAKE_ARCHITECTURE.md; defines explicit recording-level, evidence-bound permissions; immutable rights revisions; fail-closed local intake, content-addressed storage and recovery; OFF mode and no real-account actions preserved. Design only, no code or tests executed. Next: 003B schema and migration.
