@@ -1,0 +1,75 @@
+# YTM-003F — Independent acceptance and hosted blocker
+2026-12-23 | Local offline acceptance PASS after remediation | Full ticket OPEN
+
+## Provenance and evidence
+Fresh directory assembled exclusively from GitHub blobs at
+8ab796c6ca64a1a84900fde35ce2d34fd59340c7; all 72 tracked blob hashes matched.
+No cached bytecode, prior local modifications or real media used. Baseline
+Python 3.12.16 / SQLite 3.55.0 full offline validation gate reproduced 160
+passing tests, static policy, wheel build, isolated install, pip check and
+installed CLI smoke. See [baseline report](evidence/YTM-003F-baseline-python312.json).
+
+Independent checks added four test methods: expiry with failed admission audit,
+expiry with failed recheck audit, abrupt subprocess termination before and
+after admission commit, and backup/restore of stopped bound fixture DB.
+The first two reproduced failures on the original code: observed expiry at
+2100 ms followed by a failed decision/audit write rolled back the high-water
+mark, permitting new admission or recheck with clock 1500 ms. Original
+subprocess and stopped-restore tests passed. Critical fixture safety defect,
+not evidence of any real publication or account impact.
+
+## Remediation and retest
+Keep the rights evaluation/clock observation in the outer serialized
+transaction. Isolate subsequent job/binding/audit writes in a savepoint;
+on recoverable statement failure roll those back, try a fixed-code denial
+inside a second savepoint, and commit the clock observation when possible.
+Failed success writes never leave a successful admission or partial job;
+audit failure returns denial without falsely claiming audit persistence.
+A whole-transaction failure, lost database, power failure or pre-commit
+process death still cannot certify a persisted clock observation. Production
+needs a qualified clock, durable recovery and independent execution fence.
+
+Actual subprocess exit 81 before admission commit left no job, binding,
+dependency or job audit; integrity_check returned ok. Exit 82 after commit
+but before the caller received a result left exactly one job/binding/audit;
+retry replayed it, and worker did not claim it. Stopped database backup and
+restore retained emergency stop, bound admission and refusal to execute.
+Minimum regression count raised from 95 to 164 to prevent accidental suite
+shrinkage. No CI workflow YAML or runtime dependencies changed.
+
+Remediated local gates:
+- Python 3.12.16 / SQLite 3.55.0 full offline gate: 164 tests, static policy,
+  wheel build, isolated install, pip check and installed CLI smoke all passed.
+- Python 3.13.5 / SQLite 3.46.1 source-only gate: 164 tests and static policy
+  passed; packaging not run on this lane.
+- [3.12 report](evidence/YTM-003F-remediated-python312.json),
+  [3.13 report](evidence/YTM-003F-remediated-python313.json).
+
+## Hosted qualification blocker
+Run 51291715246 on original 003E commit: all four jobs failed in 2–3 seconds,
+zero job steps, empty runner names, no artifacts. Job log retrieval returned
+HTTP 404 BlobNotFound; check-run detail endpoint was not accessible through
+connector. Connected browser timed out; cloud browser opened the run URL
+and returned HTTP 404 with signed-out UI. The preceding 003B/003C/003D runs
+(51287761989, 51288443885, 51289301858) show the same pre-step pattern.
+Workflow state verified active; identical YAML blob 042e14c503321850f4e8de901e57ff32974a2aa0
+as successful 002H run 51170763850 at a59745333aed381a9161220e362f5482895b5d36.
+This suggests a job provisioning or account/service-level blocker, not a
+verified source test failure. Root cause is unverified; do not assume billing,
+quota, settings or service outage, and do not change paid settings. See
+[hosted metadata](evidence/YTM-003F-hosted-blocker.json).
+
+Owner action: open the failed run summary while signed in and provide the
+annotation/message explaining why jobs did not start. Inspect any linked
+Actions account/runner/billing notice only; no spending or settings change
+without explicit approval. Then rerun the current exact source revision and
+retrieve evidence for all four Python lanes. Hosted acceptance remains blocked.
+
+## Mechanical disposition
+YTM-003 local fixture development and fault-injection checks PASS after
+remediation. YTM-003F full acceptance OPEN: four-lane hosted CI qualification
+unmet, independent target-host/live-content qualification still future. No
+advance to YTM-004 under the normal gate until CI is restored or owner explicitly
+approves a documented limited offline development exception; never mark hosted
+pass without evidence. All real-media processing, real copyright verification,
+OAuth, account access, paid calls and publishing disabled. Production NO-GO.

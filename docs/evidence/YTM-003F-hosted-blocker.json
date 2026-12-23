@@ -1,0 +1,67 @@
+{
+  "run_id": 51291715246,
+  "head_sha": "8ab796c6ca64a1a84900fde35ce2d34fd59340c7",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 158444353902,
+      "name": "Python 3.13 offline gate",
+      "conclusion": "failure",
+      "step_count": 0,
+      "runner_name": "",
+      "started_at": "2026-12-23T08:55:14Z",
+      "completed_at": "2026-12-23T08:55:16Z"
+    },
+    {
+      "id": 158444354327,
+      "name": "Python 3.11 offline gate",
+      "conclusion": "failure",
+      "step_count": 0,
+      "runner_name": "",
+      "started_at": "2026-12-23T08:55:14Z",
+      "completed_at": "2026-12-23T08:55:16Z"
+    },
+    {
+      "id": 158444354383,
+      "name": "Python 3.14 offline gate",
+      "conclusion": "failure",
+      "step_count": 0,
+      "runner_name": "",
+      "started_at": "2026-12-23T08:55:14Z",
+      "completed_at": "2026-12-23T08:55:16Z"
+    },
+    {
+      "id": 158444354400,
+      "name": "Python 3.12 offline gate",
+      "conclusion": "failure",
+      "step_count": 0,
+      "runner_name": "",
+      "started_at": "2026-12-23T08:55:14Z",
+      "completed_at": "2026-12-23T08:55:17Z"
+    }
+  ],
+  "artifacts_count": 0,
+  "job_log_retrieval": {
+    "result": "HTTP 404 BlobNotFound",
+    "job_id": 158444353902
+  },
+  "check_run_fetch": "connector endpoint not allowed",
+  "browser_diagnostic": "connected extension timed out; cloud browser returned HTTP 404 with signed-out UI",
+  "workflow": {
+    "id": 464513976,
+    "state": "active",
+    "path": ".github/workflows/validate.yml",
+    "error": false
+  },
+  "lastPass": {
+    "id": 51170763850,
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "a59745333aed381a9161220e362f5482895b5d36"
+  },
+  "currentWorkflowBlob": "042e14c503321850f4e8de901e57ff32974a2aa0",
+  "priorWorkflowBlob": "042e14c503321850f4e8de901e57ff32974a2aa0",
+  "same": true,
+  "root_cause": "unverified",
+  "hosted_acceptance": "blocked"
+}

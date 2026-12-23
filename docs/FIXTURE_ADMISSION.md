@@ -84,3 +84,6 @@ zero steps and empty runner names. Cause remains unverified. Hosted 003E
 not yet verified. Independent acceptance YTM-003F must explicitly investigate
 the repeated hosted blocker rather than accept local results as CI.
 Production NO-GO.
+
+## 003F remediation
+Recoverable admission/recheck audit failures no longer roll back the clock observation when the outer transaction can commit; see [independent acceptance](RIGHTS_INTAKE_ACCEPTANCE.md). The prior rollback-clock limitation above remains applicable to whole-transaction failures or crash before commit.

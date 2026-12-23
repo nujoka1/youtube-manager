@@ -77,3 +77,6 @@
 
 ### YTM-003E — atomic fixture admission
 - YTM-003E integrated verified fixture storage, current rights evaluation and atomic inert admission (schema v8), immutable bindings, deterministic replay, dependency rechecks and fixed-code audit. 160 tests passed (3.12 full gate, 3.13 source-only), including rollback, concurrent CAS/revocation and worker isolation. Previous hosted 003D run 51289301858 again failed four jobs with empty steps and runners; cause unverified. See FIXTURE_ADMISSION.md. No execution or account operations. Next: 003F independent acceptance/hosted CI blocker.
+
+### YTM-003F — independent local acceptance and hosted blocker
+- YTM-003F fresh snapshot (72 matched blobs) reproduced 160-test baseline and found a critical fixture clock rollback gap when decision audit failed. Remediated using savepoints; 164 tests passed (3.12 full gate, 3.13 source-only), including actual subprocess death and stopped backup restore. Minimum gate raised to 164. Hosted run 51291715246 failed all four jobs before steps, no runners/artifacts; active workflow byte-identical to last passing run, annotation inaccessible, cause unverified. Local acceptance PASS; full YTM-003 remains OPEN pending owner CI diagnostic and four hosted lanes. See RIGHTS_INTAKE_ACCEPTANCE.md. Production NO-GO.

@@ -1,4 +1,5 @@
 """Fixture-only registration and atomic inert admission; never dispatch work."""
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -50,6 +51,35 @@ def _event(conn, operation, reason, *, eligible=False, recording_id=None, job_id
                  VALUES(?,?,?,?,?)""", (operation, recording_id, job_id,
                                        "eligible" if eligible else "denied", reason))
     return AdmissionResult(eligible, reason, job_id, True)
+
+
+@contextmanager
+def _decision_savepoint(conn):
+    """Isolate recoverable decision writes from the prior clock observation."""
+    conn.execute("SAVEPOINT fixture_decision")
+    try:
+        yield
+    except BaseException:
+        conn.execute("ROLLBACK TO fixture_decision")
+        conn.execute("RELEASE fixture_decision")
+        raise
+    else:
+        conn.execute("RELEASE fixture_decision")
+
+
+def _persist_decision(conn, operation, recording_id, action):
+    # Keep a successful high-water update in the outer transaction even if a
+    # later recoverable job/binding/audit statement fails. A failed outer
+    # commit still denies and cannot certify durability.
+    try:
+        with _decision_savepoint(conn):
+            return action()
+    except (DatabaseError, sqlite3.Error, OSError):
+        try:
+            with _decision_savepoint(conn):
+                return _event(conn, operation, "persistence_failure", recording_id=recording_id)
+        except (DatabaseError, sqlite3.Error, OSError):
+            return AdmissionResult(False, "persistence_failure")
 
 
 def _denial(path, operation, reason, recording_id=None):
@@ -208,6 +238,33 @@ def _decide(conn, dirs, request, limits, clock, evidence):
     return "fixture_eligible", row[0], row[1]
 
 
+def _admit_decided(conn, request, reason, sha, size):
+    rec = request.recording_id
+    if reason != "fixture_eligible":
+        return _event(conn,"admit",reason,recording_id=rec)
+    key = _key(request,sha,size)
+    row = conn.execute("SELECT id FROM job WHERE idempotency_key=?",(key,)).fetchone()
+    if row is not None:
+        job = _get(conn,row[0])
+        if (job.kind != ADMISSION_KIND or job.subject_id != f"synthetic:recording:{rec}"
+                or job.policy_revision != request.expected_policy_revision
+                or _binding(conn,job.id) != _bind_values(request,sha,size)
+                or _dependency_ids(conn,job.id) != tuple(sorted(request.depends_on))):
+            return _event(conn,"admit","binding_invalid",recording_id=rec,job_id=job.id)
+        if job.state is not JobState.QUEUED:
+            return _event(conn,"admit","job_inactive",recording_id=rec,job_id=job.id)
+        return _event(conn,"admit","replayed",eligible=True,recording_id=rec,job_id=job.id)
+    cursor = conn.execute("""INSERT INTO job(kind,subject_id,idempotency_key,state,policy_revision)
+        VALUES(?,?,?,'queued',?)""",(ADMISSION_KIND,f"synthetic:recording:{rec}",key,
+                                    request.expected_policy_revision))
+    job_id = cursor.lastrowid
+    conn.executemany("INSERT INTO job_dependency(job_id,prerequisite_id) VALUES(?,?)",
+                     ((job_id,dep) for dep in sorted(request.depends_on)))
+    conn.execute(f"INSERT INTO admission_binding(job_id,{_BIND_COLUMNS}) VALUES(?,?,?,?,?,?,?,?)",
+                 (job_id,*_bind_values(request,sha,size)))
+    return _event(conn,"admit","admitted",eligible=True,recording_id=rec,job_id=job_id)
+
+
 def admit_fixture(path: Path, root: Path, request: AdmissionRequest, limits: Limits, *, clock, evidence):
     """Recheck current rights/bytes and atomically create inert job+binding+audit."""
     if type(request) is not AdmissionRequest or not request.valid() or type(limits) is not Limits:
@@ -218,29 +275,8 @@ def admit_fixture(path: Path, root: Path, request: AdmissionRequest, limits: Lim
             _load_state(conn)
             _harness_id(conn)
             reason, sha, size = _decide(conn,dirs,request,limits,clock,evidence)
-            if reason != "fixture_eligible":
-                return _event(conn,"admit",reason,recording_id=rec)
-            key = _key(request,sha,size)
-            row = conn.execute("SELECT id FROM job WHERE idempotency_key=?",(key,)).fetchone()
-            if row is not None:
-                job = _get(conn,row[0])
-                if (job.kind != ADMISSION_KIND or job.subject_id != f"synthetic:recording:{rec}"
-                        or job.policy_revision != request.expected_policy_revision
-                        or _binding(conn,job.id) != _bind_values(request,sha,size)
-                        or _dependency_ids(conn,job.id) != tuple(sorted(request.depends_on))):
-                    return _event(conn,"admit","binding_invalid",recording_id=rec,job_id=job.id)
-                if job.state is not JobState.QUEUED:
-                    return _event(conn,"admit","job_inactive",recording_id=rec,job_id=job.id)
-                return _event(conn,"admit","replayed",eligible=True,recording_id=rec,job_id=job.id)
-            cursor = conn.execute("""INSERT INTO job(kind,subject_id,idempotency_key,state,policy_revision)
-                VALUES(?,?,?,'queued',?)""",(ADMISSION_KIND,f"synthetic:recording:{rec}",key,
-                                            request.expected_policy_revision))
-            job_id = cursor.lastrowid
-            conn.executemany("INSERT INTO job_dependency(job_id,prerequisite_id) VALUES(?,?)",
-                             ((job_id,dep) for dep in sorted(request.depends_on)))
-            conn.execute(f"INSERT INTO admission_binding(job_id,{_BIND_COLUMNS}) VALUES(?,?,?,?,?,?,?,?)",
-                         (job_id,*_bind_values(request,sha,size)))
-            return _event(conn,"admit","admitted",eligible=True,recording_id=rec,job_id=job_id)
+            return _persist_decision(conn,"admit",rec,
+                                     lambda: _admit_decided(conn,request,reason,sha,size))
     except IntakeError:
         return _denial(path,"admit","storage_invalid",rec)
     except (DatabaseError,sqlite3.Error,OSError):
@@ -271,8 +307,9 @@ def recheck_fixture_admission(path: Path, root: Path, job_id: int, limits: Limit
             reason,current_sha,current_size = _decide(conn,dirs,request,limits,clock,evidence)
             if reason == "fixture_eligible" and (sha,size) != (current_sha,current_size):
                 reason = "binding_invalid"
-            return _event(conn,"recheck",reason,eligible=reason=="fixture_eligible",
-                          recording_id=rec,job_id=job_id)
+            return _persist_decision(conn,"recheck",rec,
+                lambda: _event(conn,"recheck",reason,eligible=reason=="fixture_eligible",
+                               recording_id=rec,job_id=job_id))
     except IntakeError:
         return _denial(path,"recheck","storage_invalid")
     except (DatabaseError,sqlite3.Error,OSError):
