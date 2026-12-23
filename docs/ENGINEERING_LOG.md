@@ -80,3 +80,7 @@
 
 ### YTM-003F — independent local acceptance and hosted blocker
 - YTM-003F fresh snapshot (72 matched blobs) reproduced 160-test baseline and found a critical fixture clock rollback gap when decision audit failed. Remediated using savepoints; 164 tests passed (3.12 full gate, 3.13 source-only), including actual subprocess death and stopped backup restore. Minimum gate raised to 164. Hosted run 51291715246 failed all four jobs before steps, no runners/artifacts; active workflow byte-identical to last passing run, annotation inaccessible, cause unverified. Local acceptance PASS; full YTM-003 remains OPEN pending owner CI diagnostic and four hosted lanes. See RIGHTS_INTAKE_ACCEPTANCE.md. Production NO-GO.
+
+### YTM-004A — fixture-only transcription architecture
+- Owner explicitly approved the limited offline exception following the confirmed YTM-003F account compute/budget blocker (run 51298197653); local 164-test gates retained, hosted acceptance OPEN. Exception recorded in OWNER_CONFIGURATION.md.
+- TRANSCRIPTION_ARCHITECTURE.md establishes source/rights/policy-bound request and canonical timestamp/coverage/provenance contract, fail-closed validation, uncertainty, proposed persistence/recovery, qualification metrics and dependency-ordered tests. Documentation only; no runtime changes or tests executed in this step. Next: 004B fixture-only deterministic contract and local validation. No real ASR, account activity or paid calls. Production NO-GO.
