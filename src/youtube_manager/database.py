@@ -7,9 +7,10 @@ from typing import Iterator
 
 from .config import Mode, Policy, RuntimeState
 from .rights_schema import MIGRATION_6, MIGRATION_7
+from .admission_schema import MIGRATION_8
 
 APPLICATION_ID = 0x59544D31  # YTM1
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 class DatabaseError(RuntimeError):
@@ -213,7 +214,7 @@ _SCHEMA_QUERY = ("SELECT type,name,tbl_name,sql FROM sqlite_schema "
 @lru_cache(maxsize=SCHEMA_VERSION)
 def _expected_schema(version: int) -> dict[tuple[str, str], tuple[str, str]]:
     """Build a trusted reference from shipped migrations, never from a user DB."""
-    migrations = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4, MIGRATION_5, MIGRATION_6, MIGRATION_7)
+    migrations = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4, MIGRATION_5, MIGRATION_6, MIGRATION_7, MIGRATION_8)
     if not 1 <= version <= len(migrations):
         raise DatabaseError("Unsupported reference schema")
     with closing(sqlite3.connect(":memory:")) as reference:
@@ -309,6 +310,12 @@ def initialize(path: Path) -> RuntimeState:
             for statement in MIGRATION_7:
                 conn.execute(statement)
             conn.execute("PRAGMA user_version = 7")
+            version = 7
+        if app_id == APPLICATION_ID and version == 7:
+            _load_state(conn, schema_version=7)
+            for statement in MIGRATION_8:
+                conn.execute(statement)
+            conn.execute("PRAGMA user_version = 8")
         state = _load_state(conn)
         conn.execute("SELECT id, kind, subject_id, idempotency_key, state, attempt, "
                      "lease_until, fencing_token, next_run_at, created_at, updated_at, "

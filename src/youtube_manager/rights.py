@@ -171,73 +171,84 @@ def append_fixture_revision(path: Path, claim: FixtureClaim, *,
         return claim.revision
 
 
-def evaluate(path: Path, *, recording_id: int, requested_actions: int,
-             expected_rights_revision: int, expected_policy_revision: int,
-             destination_channel_id: str | None, clock: Callable[[], int],
-             evidence: Mapping[str, bytes]) -> RightsVerdict:
-    """Evaluate fixture eligibility in one serialized snapshot. No external effects.
-
-    Trusted clock returns integer UTC Unix milliseconds; a persisted high-water
-    mark survives restart. This is not a runtime authorization or reusable token.
-    """
-    if (not _integer(recording_id, 1, MAX_ID)
+def _valid_request(recording_id, requested_actions, expected_rights_revision,
+                   expected_policy_revision, destination_channel_id):
+    return not (not _integer(recording_id, 1, MAX_ID)
             or not _integer(requested_actions, 1, ALL_ACTIONS)
             or not _integer(expected_rights_revision, 1, MAX_ID)
             or not _integer(expected_policy_revision, 1, MAX_ID)
             or (not _channel(destination_channel_id) if
                 isinstance(requested_actions, int) and requested_actions & CHANNEL_ACTIONS
-                else destination_channel_id is not None)):
-        return RightsVerdict(False, "invalid_request")
+                else destination_channel_id is not None))
 
+
+
+def _evaluate_locked(conn, *, recording_id, requested_actions,
+                     expected_rights_revision, expected_policy_revision,
+                     destination_channel_id, clock, evidence):
+    """Internal decision in caller's BEGIN IMMEDIATE transaction."""
     def verdict(reason, revision=None, policy=None):
         return RightsVerdict(reason == "fixture_eligible", reason, recording_id,
                              revision, policy, requested_actions)
 
+    state = _load_state(conn)
+    _harness_id(conn)
+    policy = state.policy.revision
+    try:
+        now = clock()
+    except Exception:
+        return verdict("clock_invalid", policy=policy)
+    row = conn.execute("SELECT high_water_ms FROM rights_clock WHERE id=1").fetchone()
+    if row is None or not _integer(row[0], 0, MAX_TIME) or not _integer(now, 0, MAX_TIME):
+        return verdict("clock_invalid", policy=policy)
+    if now < row[0]:
+        return verdict("clock_rollback", policy=policy)
+    conn.execute("UPDATE rights_clock SET high_water_ms=? WHERE id=1", (now,))
+    if state.emergency_stop:
+        return verdict("emergency_stop", policy=policy)
+    if expected_policy_revision != policy:
+        return verdict("stale_policy", policy=policy)
+    source = _recording(conn, recording_id)
+    if source is None:
+        return verdict("unknown_fixture_recording", policy=policy)
+    latest = _latest(conn, recording_id)
+    if latest is None:
+        return verdict("rights_missing", policy=policy)
+    claim, digest = latest
+    if not claim.valid() or not _digest(digest):
+        return verdict("invalid_history", policy=policy)
+    rev = claim.revision
+    if claim.disposition == "revoke":
+        return verdict("rights_revoked", rev, policy)
+    if expected_rights_revision != rev:
+        return verdict("stale_revision", rev, policy)
+    if claim.policy_revision != policy:
+        return verdict("stale_policy", rev, policy)
+    if now < claim.valid_from_ms:
+        return verdict("rights_not_yet_valid", rev, policy)
+    if now >= claim.expires_at_ms:
+        return verdict("rights_expired", rev, policy)
+    if requested_actions & claim.allowed_actions != requested_actions:
+        return verdict("actions_not_granted", rev, policy)
+    if requested_actions & CHANNEL_ACTIONS and destination_channel_id != claim.destination_channel_id:
+        return verdict("channel_mismatch", rev, policy)
+    if _evidence_hash(claim, source, evidence) != digest:
+        return verdict("evidence_invalid", rev, policy)
+    return verdict("fixture_eligible", rev, policy)
+
+
+def evaluate(path: Path, *, recording_id: int, requested_actions: int,
+             expected_rights_revision: int, expected_policy_revision: int,
+             destination_channel_id: str | None, clock: Callable[[], int],
+             evidence: Mapping[str, bytes]) -> RightsVerdict:
+    """Evaluate fixture eligibility in one serialized snapshot; no execution."""
+    if not _valid_request(recording_id, requested_actions, expected_rights_revision,
+                          expected_policy_revision, destination_channel_id):
+        return RightsVerdict(False, "invalid_request")
     try:
         with _connection(path, mode="rw") as conn, _transaction(conn, write=True):
-            state = _load_state(conn)
-            _harness_id(conn)
-            policy = state.policy.revision
-            try:
-                now = clock()
-            except Exception:
-                return verdict("clock_invalid", policy=policy)
-            row = conn.execute("SELECT high_water_ms FROM rights_clock WHERE id=1").fetchone()
-            if row is None or not _integer(row[0], 0, MAX_TIME) or not _integer(now, 0, MAX_TIME):
-                return verdict("clock_invalid", policy=policy)
-            if now < row[0]:
-                return verdict("clock_rollback", policy=policy)
-            conn.execute("UPDATE rights_clock SET high_water_ms=? WHERE id=1", (now,))
-            if state.emergency_stop:
-                return verdict("emergency_stop", policy=policy)
-            if expected_policy_revision != policy:
-                return verdict("stale_policy", policy=policy)
-            source = _recording(conn, recording_id)
-            if source is None:
-                return verdict("unknown_fixture_recording", policy=policy)
-            latest = _latest(conn, recording_id)
-            if latest is None:
-                return verdict("rights_missing", policy=policy)
-            claim, digest = latest
-            if not claim.valid() or not _digest(digest):
-                return verdict("invalid_history", policy=policy)
-            rev = claim.revision
-            if claim.disposition == "revoke":
-                return verdict("rights_revoked", rev, policy)
-            if expected_rights_revision != rev:
-                return verdict("stale_revision", rev, policy)
-            if claim.policy_revision != policy:
-                return verdict("stale_policy", rev, policy)
-            if now < claim.valid_from_ms:
-                return verdict("rights_not_yet_valid", rev, policy)
-            if now >= claim.expires_at_ms:
-                return verdict("rights_expired", rev, policy)
-            if requested_actions & claim.allowed_actions != requested_actions:
-                return verdict("actions_not_granted", rev, policy)
-            if requested_actions & CHANNEL_ACTIONS and destination_channel_id != claim.destination_channel_id:
-                return verdict("channel_mismatch", rev, policy)
-            if _evidence_hash(claim, source, evidence) != digest:
-                return verdict("evidence_invalid", rev, policy)
-            return verdict("fixture_eligible", rev, policy)
+            return _evaluate_locked(conn, recording_id=recording_id, requested_actions=requested_actions,
+                expected_rights_revision=expected_rights_revision, expected_policy_revision=expected_policy_revision,
+                destination_channel_id=destination_channel_id, clock=clock, evidence=evidence)
     except (DatabaseError, sqlite3.Error, OSError):
-        return verdict("database_or_harness_invalid")
+        return RightsVerdict(False, "database_or_harness_invalid")

@@ -1,0 +1,27 @@
+{
+  "timestamp_utc": "2026-12-23T08:54:02.439763+00:00",
+  "python": "3.13.5",
+  "sqlite": "3.46.1",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "source_sha256": "084a66a2165465e32b35f7d726447b302678d76a646097bc3b81b3c35715a814",
+  "scope": "source_only",
+  "steps": {
+    "package": {
+      "status": "not_run"
+    },
+    "static_policy": {
+      "status": "passed",
+      "source_modules_checked": 13,
+      "runtime_dependencies": 0,
+      "credential_marker_check": "passed",
+      "seconds": 0.028
+    },
+    "regression": {
+      "status": "passed",
+      "tests_passed": 160,
+      "minimum_tests": 95,
+      "seconds": 3.824
+    }
+  },
+  "result": "partial_pass"
+}

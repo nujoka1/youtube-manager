@@ -142,6 +142,8 @@ def enqueue(path: Path, *, kind: str, subject_id: str, idempotency_key: str,
     _token(kind, "kind", 64)
     _token(subject_id, "subject_id", 128)
     _token(idempotency_key, "idempotency_key", 128)
+    if kind == "fixture.admission" or idempotency_key.startswith("fixture.admission:"):
+        raise QueueError("Reserved fixture admission namespace")
     if not isinstance(depends_on, tuple) or len(depends_on) > 64:
         raise ValueError("Invalid dependency list")
     for prerequisite_id in depends_on:

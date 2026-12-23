@@ -43,7 +43,7 @@ class WorkerTests(unittest.TestCase):
     def test_v2_upgrade_preserves_old_queue_without_synthetic_marker(self):
         self.v2()
         initialize(self.path)
-        self.assertEqual(self.sql("PRAGMA user_version"), [(7,)])
+        self.assertEqual(self.sql("PRAGMA user_version"), [(8,)])
         self.assertEqual(get_job(self.path, 1).idempotency_key, "old")
         self.assertEqual(dependencies(self.path, 1), ())
         with self.assertRaises(QueueError):

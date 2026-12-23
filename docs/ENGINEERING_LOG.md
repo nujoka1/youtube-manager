@@ -74,3 +74,6 @@
 
 ### YTM-003D — fixture intake and content-addressed storage
 - YTM-003D implemented isolated completed-file intake, protected descriptor-based file handling, bounded SHA-256 streaming, atomic no-clobber storage and recovery inventory; 140 tests passed (3.12 full gate, 3.13 source-only), including actual subprocess crash/replay. Previous hosted run 51288443885 again failed four jobs with empty runner/step metadata and missing logs; cause unverified. See MEDIA_INTAKE.md. No DB admission, real media or account operations. Next: 003E.
+
+### YTM-003E — atomic fixture admission
+- YTM-003E integrated verified fixture storage, current rights evaluation and atomic inert admission (schema v8), immutable bindings, deterministic replay, dependency rechecks and fixed-code audit. 160 tests passed (3.12 full gate, 3.13 source-only), including rollback, concurrent CAS/revocation and worker isolation. Previous hosted 003D run 51289301858 again failed four jobs with empty steps and runners; cause unverified. See FIXTURE_ADMISSION.md. No execution or account operations. Next: 003F independent acceptance/hosted CI blocker.

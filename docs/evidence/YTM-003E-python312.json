@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-12-23T08:54:01.284623+00:00",
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "source_sha256": "084a66a2165465e32b35f7d726447b302678d76a646097bc3b81b3c35715a814",
+  "scope": "full_offline",
+  "steps": {
+    "static_policy": {
+      "status": "passed",
+      "source_modules_checked": 13,
+      "runtime_dependencies": 0,
+      "credential_marker_check": "passed",
+      "seconds": 0.03
+    },
+    "regression": {
+      "status": "passed",
+      "tests_passed": 160,
+      "minimum_tests": 95,
+      "seconds": 3.738
+    },
+    "package": {
+      "status": "passed",
+      "build_tools": {
+        "setuptools": "84.2.1",
+        "wheel": "0.48.0",
+        "packaging": "26.4"
+      },
+      "wheel_name": "youtube_manager-0.1.0-py3-none-any.whl",
+      "wheel_sha256": "efccb34835d7a7e80f4c1108b404dc6f34dfc301b2cbca0016a486ef1a953c0d",
+      "clean_venv_install": true,
+      "pip_check": "passed",
+      "offline_cli_smoke": "passed",
+      "seconds": 2.305
+    }
+  },
+  "result": "passed"
+}
