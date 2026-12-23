@@ -57,3 +57,8 @@
 ### Owner testing preference
 - Owner prefers testing with an actual YouTube account/channel rather than a simulated account. The exact channel and authorization are not yet confirmed. Keep deterministic synthetic regression/CI tests; stage live account testing as owner-authorized, least-privilege read-only checks first, then explicitly approved private uploads of rights-cleared test media only after applicable gates. No public publishing, edits/deletions of existing content, paid API calls or credentials sharing are authorized by this preference. Application remains OFF until the relevant controls and explicit authorizations are in place.
 - Restored the master plan from verified preceding commit a597453 after detecting that the current file duplicated the ticket register; retained the documented YTM-002H acceptance and added the new preference. Documentation-only change.
+
+## 2026-12-23
+### Live-test destination registration
+- Owner supplied the intended live-test channel URL: https://www.youtube.com/channel/UCyEKDvEUls7yhgG8sJnLJUQ (channel ID `UCyEKDvEUls7yhgG8sJnLJUQ`). This identifies the intended destination only; public display name, ownership, authenticated access and content rights have not been verified. Proposed acceptance requirement: the read-only OAuth verification must return this exact channel ID before any channel-bound operation can be considered; mismatch, missing identity or ambiguous identity must deny progression. No OAuth session, upload, remote account change, or publishing performed; application remains OFF.
+- Documentation-only registration. Next: YTM-003 rights and intake offline design under the existing exception; authenticated read-only channel verification is a separate gate.
