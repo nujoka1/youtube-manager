@@ -73,3 +73,24 @@ advance to YTM-004 under the normal gate until CI is restored or owner explicitl
 approves a documented limited offline development exception; never mark hosted
 pass without evidence. All real-media processing, real copyright verification,
 OAuth, account access, paid calls and publishing disabled. Production NO-GO.
+
+
+## 2026-12-23 — Account-side diagnosis and repeat local gate
+
+The authenticated GitHub run summary for [run 51298197653](https://github.com/nujoka1/youtube-manager/actions/runs/51298197653) on remediation commit `6c78376bc793d6a0d48cc93390c8796a76fb83d1` displayed the following annotation on all four jobs:
+
+> The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.
+
+The authenticated account billing view showed 3,000 Linux runner minutes ($18.00 of $18.00 included compute) consumed in December, $0.00 billed, and the Actions budget configured to block additional paid usage ($0 limit). Storage was not exhausted. The next allowance reset was expected on 2027-01-01. These observations establish an account-side compute/budget blocker; they do not establish a failed payment, source test failure, or successful hosted validation. No budget, billing, runner or workflow settings were changed. Do not retry hosted runs while this blocker remains.
+
+Revalidated the local remediation snapshot. All 30 local source-fingerprint input paths matched their GitHub blob IDs at the exact remediation commit; the source fingerprint also matches the prior committed local reports: `e3e5244769a7c77b587a1b797f4a72c7630edf9879f5a4dab0cbc6544de4a133`.
+
+| Lane | Regression | Static policy | Package | Result |
+|---|---:|---|---|---|
+| 3.12.16 / SQLite 3.55.0 | 164 passed | PASS | Wheel build, isolated install, pip check, installed offline CLI smoke PASS | Full offline PASS |
+| 3.13.5 / SQLite 3.46.1 | 164 passed | PASS | Not run | Partial PASS |
+| 3.11 / 3.14 | Not run | Not run | Not run | Unqualified locally |
+
+Repeat report timestamps (UTC): 2026-12-23T09:57:40.980119 and 2026-12-23T09:57:47.485691. Local 3.12 wheel SHA-256: `7f77bebaa1003f63264c1f96f5167de81bf7460e2681c023f450fa57eb3659cf` (not a reproducible-build claim). This is repeat validation of the known input set, not an independently enumerated full repository tree or new target-host qualification.
+
+Disposition: YTM-003F local PASS; hosted qualification BLOCKED; YTM-003 full acceptance OPEN; production NO-GO. A proposed limited offline development exception would permit only YTM-004 fixture-only transcription architecture and deterministic local contract/validation tests while hosted acceptance is deferred. No real recordings, ASR provider/model downloads, remote account operations, paid calls, or publishing. Obtain explicit owner approval for this scope before advancing; retain all unresolved gates and run the complete matrix once compute is restored. No hosted PASS is inferred.
