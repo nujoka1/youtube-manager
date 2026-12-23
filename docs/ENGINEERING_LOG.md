@@ -65,3 +65,6 @@
 
 ### YTM-003A — rights and intake design
 - YTM-003A rights and intake architecture recorded in RIGHTS_INTAKE_ARCHITECTURE.md; defines explicit recording-level, evidence-bound permissions; immutable rights revisions; fail-closed local intake, content-addressed storage and recovery; OFF mode and no real-account actions preserved. Design only, no code or tests executed. Next: 003B schema and migration.
+
+### YTM-003B — immutable rights and intake schema
+- YTM-003B implemented immutable SQLite schema v6 for source, recording, rights revisions and transactional success audit; 106 tests passed on Python 3.12 (full offline gate) and 3.13 (source-only). See RIGHTS_SCHEMA.md. Hosted verification pending; no rights evaluator, actual media, OAuth or real execution. Next: 003C.

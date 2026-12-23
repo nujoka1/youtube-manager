@@ -53,7 +53,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(event.to_state,"queued")
         initialize(self.path)
         self.assertEqual(list_events(self.path),(event,))
-        self.assertEqual(self.sql("PRAGMA user_version"),[(5,)])
+        self.assertEqual(self.sql("PRAGMA user_version"),[(6,)])
 
     def test_migration_audit_failure_rolls_back(self):
         self.v4()
