@@ -71,3 +71,6 @@
 
 ### YTM-003C — deterministic fixture rights lifecycle
 - YTM-003C implemented fixture-only deterministic rights lifecycle and evaluator, schema v7 persisted clock guard, canonical synthetic evidence binding, latest-revision CAS and fail-closed scope/time/policy/stop decisions. 121 tests passed (3.12 full gate, 3.13 source-only). Hosted 003B run 51287761989 failed all four jobs with empty steps and unavailable 3.12 log; cause unverified; hosted qualification remains open. See RIGHTS_ENGINE.md. No real evidence, account or media operation. Next: 003D.
+
+### YTM-003D — fixture intake and content-addressed storage
+- YTM-003D implemented isolated completed-file intake, protected descriptor-based file handling, bounded SHA-256 streaming, atomic no-clobber storage and recovery inventory; 140 tests passed (3.12 full gate, 3.13 source-only), including actual subprocess crash/replay. Previous hosted run 51288443885 again failed four jobs with empty runner/step metadata and missing logs; cause unverified. See MEDIA_INTAKE.md. No DB admission, real media or account operations. Next: 003E.
