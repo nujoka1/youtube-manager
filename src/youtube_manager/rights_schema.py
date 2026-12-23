@@ -129,3 +129,19 @@ MIGRATION_6 = (
     *_immutable("intake_event"),
     *_immutable("rights_event"),
 )
+
+
+# Persist observed time across evaluator restarts. No clock reset API.
+MIGRATION_7 = (
+    """CREATE TABLE rights_clock (
+        id INTEGER PRIMARY KEY CHECK(id=1),
+        high_water_ms INTEGER NOT NULL CHECK(typeof(high_water_ms)='integer'
+            AND high_water_ms BETWEEN 0 AND 253402300799999)
+    )""",
+    "INSERT INTO rights_clock(id,high_water_ms) VALUES(1,0)",
+    """CREATE TRIGGER rights_clock_monotonic BEFORE UPDATE ON rights_clock
+       WHEN NEW.id<>OLD.id OR NEW.high_water_ms<OLD.high_water_ms
+       BEGIN SELECT RAISE(ABORT,'rights clock cannot move backwards'); END""",
+    """CREATE TRIGGER rights_clock_no_delete BEFORE DELETE ON rights_clock
+       BEGIN SELECT RAISE(ABORT,'rights clock cannot be deleted'); END""",
+)

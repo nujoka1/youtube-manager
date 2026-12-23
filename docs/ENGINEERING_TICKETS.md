@@ -6,7 +6,7 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 | YTM-000 | Repository governance | In progress |
 | YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
 | YTM-002 | Persistent orchestration | Accepted — offline development only (002A–002H); production NO-GO |
-| YTM-003 | Rights and intake | In progress — 003A design and 003B schema locally validated; offline only under owner exception |
+| YTM-003 | Rights and intake | In progress — 003A design, 003B schema and 003C rights engine locally validated; offline only under owner exception |
 | YTM-004 | Transcription | Pending |
 | YTM-005 | Clip intelligence | Pending |
 | YTM-006 | Media production | Pending |
@@ -35,8 +35,8 @@ Each ticket requires scope, dependencies, acceptance tests, evidence, known limi
 
 ## YTM-003 implementation sequence
 - 003A: [rights and intake architecture](RIGHTS_INTAKE_ARCHITECTURE.md) recorded; design only.
-- 003B: [immutable schema and migration](RIGHTS_SCHEMA.md); offline local gates passed, hosted verification pending.
-- 003C: deterministic rights lifecycle and decision interface.
+- 003B: [immutable schema and migration](RIGHTS_SCHEMA.md); offline local gates passed; hosted run failed with unavailable diagnostics (see 003C).
+- 003C: [deterministic fixture rights lifecycle](RIGHTS_ENGINE.md); local gates passed, hosted pending.
 - 003D: bounded completed-file intake and verified storage.
 - 003E: offline admission integration and audit.
 - 003F: independent fresh-copy and hosted acceptance.

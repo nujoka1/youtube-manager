@@ -68,3 +68,6 @@
 
 ### YTM-003B — immutable rights and intake schema
 - YTM-003B implemented immutable SQLite schema v6 for source, recording, rights revisions and transactional success audit; 106 tests passed on Python 3.12 (full offline gate) and 3.13 (source-only). See RIGHTS_SCHEMA.md. Hosted verification pending; no rights evaluator, actual media, OAuth or real execution. Next: 003C.
+
+### YTM-003C — deterministic fixture rights lifecycle
+- YTM-003C implemented fixture-only deterministic rights lifecycle and evaluator, schema v7 persisted clock guard, canonical synthetic evidence binding, latest-revision CAS and fail-closed scope/time/policy/stop decisions. 121 tests passed (3.12 full gate, 3.13 source-only). Hosted 003B run 51287761989 failed all four jobs with empty steps and unavailable 3.12 log; cause unverified; hosted qualification remains open. See RIGHTS_ENGINE.md. No real evidence, account or media operation. Next: 003D.
