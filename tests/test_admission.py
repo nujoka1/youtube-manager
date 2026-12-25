@@ -324,7 +324,7 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(conn.execute("PRAGMA user_version").fetchone(),(7,))
         self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='admission_event'").fetchone())
         self.assertTrue(db.initialize(path).emergency_stop)
-        self.assertEqual(conn.execute("PRAGMA user_version").fetchone(),(8,))
+        self.assertEqual(conn.execute("PRAGMA user_version").fetchone(),(9,))
 
 
 if __name__=="__main__":
