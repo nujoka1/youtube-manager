@@ -398,3 +398,26 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(self.register().reason, "admission_denied")
         self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
 
+    def test_full_transaction_failure_loses_clock_observation(self):
+        # Document the current boundary: the fixture operation fails closed,
+        # but a rolled-back transaction cannot persist its clock observation.
+        from contextlib import contextmanager
+        before = self.query("SELECT high_water_ms FROM rights_clock WHERE id=1")
+        @contextmanager
+        def fail_commit(conn, *, write):
+            with db._transaction(conn, write=write):
+                yield
+                raise sqlite3.OperationalError("injected full transaction failure")
+        with patch.object(store, "_transaction", fail_commit):
+            result = store.register_fixture_transcript(self.path, self.root, self.request,
+                self.payload(), self.limits, clock=lambda: 1900, evidence=self.evidence)
+        self.assertFalse(result.accepted)
+        self.assertFalse(result.audit_persisted)
+        self.assertFalse(result.execution_authorized)
+        self.assertEqual(result.reason, "persistence_failure")
+        self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(0,)])
+        self.assertEqual(self.query("SELECT high_water_ms FROM rights_clock WHERE id=1"), before)
+        # A later fixture request using the older clock remains eligible. This
+        # exposes the operational limitation; it is not production approval.
+        self.assertTrue(self.register().accepted)
+
