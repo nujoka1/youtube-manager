@@ -1,4 +1,6 @@
 """Integrated fixture transcript registration tests."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from dataclasses import replace
 import hashlib
 import json
@@ -191,3 +193,34 @@ class TranscriptStoreTests(unittest.TestCase):
                 altered = list(row)
                 altered[index] = value
                 self.assertIsNone(store._verified_row(self.request, tuple(altered)))
+
+    def concurrent_register(self, payloads):
+        barrier = Barrier(len(payloads), timeout=10)
+        def submit(payload):
+            barrier.wait()
+            return self.register(payload=payload)
+        with ThreadPoolExecutor(max_workers=len(payloads)) as pool:
+            futures = [pool.submit(submit, payload) for payload in payloads]
+            return [future.result(timeout=30) for future in futures]
+
+    def test_concurrent_identical_registration(self):
+        results = self.concurrent_register([self.payload()] * 4)
+        self.assertTrue(all(result.accepted and result.audit_persisted for result in results))
+        self.assertCountEqual([result.reason for result in results],
+                              ["registered", "replayed", "replayed", "replayed"])
+        self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
+        self.assertCountEqual(self.query("SELECT reason_code FROM fixture_transcript_event"),
+                              [("registered",), ("replayed",), ("replayed",), ("replayed",)])
+        self.assertTrue(self.read().accepted)
+
+    def test_concurrent_conflicting_registration(self):
+        payloads = [self.payload(text="First"), self.payload(text="Second")]
+        results = self.concurrent_register(payloads)
+        self.assertCountEqual([result.reason for result in results], ["registered", "conflict"])
+        self.assertTrue(all(result.audit_persisted for result in results))
+        winner = next(i for i, result in enumerate(results) if result.accepted)
+        self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
+        self.assertEqual(self.read().transcript,
+                         validate_fixture_transcript(self.request, payloads[winner]).canonical_payload)
+        self.assertCountEqual(self.query("SELECT reason_code FROM fixture_transcript_event WHERE operation='register'"),
+                              [("registered",), ("conflict",)])
