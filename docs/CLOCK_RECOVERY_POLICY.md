@@ -31,3 +31,11 @@ Test orphan intent, competing recovery, wrong token, stale backup, missing exter
 ## Limitations
 
 SQLite integrity checks cannot establish freshness or trusted time. The current fixture guard protects cooperative application paths, not arbitrary privileged SQL writers or malicious filesystem replacement. Availability is intentionally sacrificed when continuity is uncertain.
+
+## Stale backup acceptance boundary
+
+A consistent backup containing a pending intent must remain denied after restore. A backup predating that intent can be internally valid yet stale. These are distinct cases.
+
+For future operational authority, a checkpoint must bind database lineage, monotonically increasing decision epoch, clock high-water value and recovery state to independently durable storage. Missing, stale, mismatched or unavailable checkpoint evidence must deny authorization. A checkpoint stored only inside the same backup is insufficient. Cross-store update ordering and interrupted updates require a separate crash-consistency protocol; no atomicity across independent stores is assumed.
+
+The fixture-only milestone may qualify bounded cooperative SQLite behavior without implementing that external protocol, provided the limitation remains a release blocker and no real media, credentials or publishing authority are enabled. Operational restoration must not reuse the fixture initialization path as a recovery mechanism.
