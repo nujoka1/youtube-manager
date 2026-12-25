@@ -95,3 +95,12 @@
 - Hosted run 51847269711: 190 tests and 24 required transcription tests per lane, all passed; static policy, package, isolated installation, pip check and offline CLI passed. Head 04df7432c313007e059c5cdf9fc324bff9f6e935; CI merge revision 033f9f0f69f4e58e35d248c7a1227caaed3e7bec, zero file differences. Reported source digest b2bb2dc0dc6c74b5e845b1b3fbdd2f8582f65543b2152cfd66cddb1268fd653e identical across lanes. Job logs inspected; artifact metadata verified, independent ZIP byte hashing outstanding.
 - Subsequent numerical parsing hardening and two mandatory boundary tests raise expected baseline to 192 tests, including 26 named transcription tests. Code revision 0027491ff82effa94dc307e7871e6541061cac00; run 51847546028 in progress at checkpoint. No pass claim for this revision yet.
 - Final contract review, evidence integrity and acceptance remain open. No real ASR, media, paid calls, publishing or main merge. Production NO-GO.
+
+### Hardened hosted evidence — 2026-12-25
+Run 51847546028 completed successfully: 192 tests and 26 mandatory transcription tests per Python 3.11–3.14 lane (768 total executions). Static policy, packaging, clean installation, pip check and offline CLI smoke passed in all four logs. Tested head 0027491ff82effa94dc307e7871e6541061cac00; CI merge 173e712cf27bb5809e0c966eefcb27c9c9ea523e; GitHub comparison returned zero changed files. Subsequent checkpoint 57e89b433cfaaa9ffb800721f3d23d88ca2ee2f2 changed only this log. Common reported source SHA-256 67e3b6d323740c6b5236f1c8b889b045794be0305949b9e1383a533115518d56.
+Artifact metadata (not independent byte verification):
+- 3.11: 17872312991, sha256:8321df7d09a5a0d7b570cb9c8a7759c64bb50ace5305f075df7ead9e96584e5e
+- 3.12: 17871759756, sha256:5d7d3f4fb4c652646320b4626ec2a589255b1bad12789863d6cecca289885fe3
+- 3.13: 17871808443, sha256:542bde6454c00d1106aa57858b0b1d53aa3cdf6db2081a71342d7085627f0f30
+- 3.14: 17871967827, sha256:7497e12f3333b0f66e74a04831a90887b05f2f5d04ea796be8fc534df39c5531
+Final contract conformance and independent ZIP verification remain open; no merge or operational authorization.
