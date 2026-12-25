@@ -300,3 +300,34 @@ class TranscriptStoreTests(unittest.TestCase):
                     self.assertEqual(self.register(request, payload).reason, "replayed")
                 self.assertEqual(self.query("PRAGMA integrity_check"), [("ok",)])
                 self.assertEqual(self.query("PRAGMA foreign_key_check"), [])
+
+    def test_clock_high_water_survives_registration_audit_failure(self):
+        original = store._event
+        def fail(conn, reason, **kwargs):
+            if reason == "registered":
+                raise sqlite3.OperationalError("fixture audit failure")
+            return original(conn, reason, **kwargs)
+        with patch.object(store, "_event", side_effect=fail):
+            result = store.register_fixture_transcript(self.path, self.root, self.request,
+                self.payload(), self.limits, clock=lambda: 1900, evidence=self.evidence)
+        self.assertEqual(result.reason, "persistence_failure")
+        self.assertTrue(result.audit_persisted)
+        self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(0,)])
+        self.assertEqual(self.register().reason, "admission_denied")
+
+    def test_clock_high_water_survives_retrieval_audit_failure(self):
+        self.assertTrue(self.register().accepted)
+        original = store._event
+        def fail(conn, reason, **kwargs):
+            if reason == "verified":
+                raise sqlite3.OperationalError("fixture audit failure")
+            return original(conn, reason, **kwargs)
+        with patch.object(store, "_event", side_effect=fail):
+            result = store.read_fixture_transcript(self.path, self.root, self.request,
+                self.limits, clock=lambda: 1900, evidence=self.evidence)
+        self.assertEqual(result.reason, "persistence_failure")
+        self.assertIsNone(result.transcript)
+        self.assertTrue(result.audit_persisted)
+        self.assertEqual(self.read().reason, "admission_denied")
+        self.assertEqual(self.register().reason, "admission_denied")
+        self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
