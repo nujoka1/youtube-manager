@@ -48,6 +48,7 @@ class FixtureTranscriptionRequest:
     schema_version: int = 1
     synthetic: bool = True
     language_policy: str = "en"
+    score_max: int = 10000
 
     def __post_init__(self):
         if type(self.schema_version) is not int or self.schema_version != 1:
@@ -59,6 +60,7 @@ class FixtureTranscriptionRequest:
                       self.policy_revision):
             _integer(value, MAX_ID)
         _integer(self.duration_ms, MAX_DURATION_MS)
+        _integer(self.score_max, MAX_ID)
         for value in (self.source_sha256, self.model_sha256, self.config_sha256):
             _digest(value)
         for value in (self.adapter_id, self.engine_id, self.model_id,
@@ -236,7 +238,7 @@ def validate_fixture_transcript(request, payload):
             previous = we
             _text(word["text"], 128)
             score = word["score"]
-            if score is not None and (type(score) is not int or not 0 <= score <= 10000):
+            if score is not None and (type(score) is not int or not 0 <= score <= request.score_max):
                 _reject("invalid_score")
             tokens.append(word["text"])
         if "".join(tokens) != segment["text"]:
