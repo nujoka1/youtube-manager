@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 237
+MIN_TESTS = 239
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -166,7 +166,20 @@ def test_gate() -> dict:
     summary["required_transcript_schema_tests"] = check_required_transcript_schema_tests(output)
     summary["required_transcript_store_tests"] = check_required_transcript_store_tests(output)
     summary["required_clock_guard_tests"] = check_required_clock_guard_tests(output)
+    summary["required_clock_schema_tests"] = check_required_clock_schema_tests(output)
     return summary
+
+
+def check_required_clock_schema_tests(output):
+    required = {"test_pending_intent_survives_reopen_and_blocks_second_insert",
+                "test_v9_upgrade_failure_rolls_back_and_retry_succeeds",
+                "test_missing_guard_rejected",
+                "test_replace_cannot_overwrite_pending_intent",
+                "test_missing_replacement_guard_rejected"}
+    passed = set(re.findall(r"^(test_\w+) \(test_clock_schema\.ClockSchemaTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not required <= passed:
+        raise ValidationFailure("required clock schema tests missing or unsuccessful")
+    return len(required)
 
 
 def check_required_clock_guard_tests(output):
