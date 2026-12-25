@@ -61,3 +61,66 @@ class TranscriptSchemaTests(unittest.TestCase):
                     canonical_request,canonical_payload,content_sha256,byte_count,synthetic)
                     VALUES(?,?,?,?,?,?,?)""", ("a"*64, 1, b"{}", b"{}", "b"*64, 2, 1))
             self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript").fetchone(), (0,))
+
+    def bound_row(self):
+        from youtube_manager.admission import AdmissionRequest, admit_fixture, register_fixture_recording
+        from youtube_manager.intake import Completion, Limits, ingest_fixture, initialize_fixture_root
+        from youtube_manager.rights import FixtureClaim, append_fixture_revision, fixture_evidence
+        from youtube_manager.rights_schema import TRANSCRIBE
+        from youtube_manager.synthetic_worker import initialize_synthetic
+        import hashlib
+
+        initialize_synthetic(self.path)
+        root = self.path.parent / "fixture"
+        initialize_fixture_root(root)
+        data = b"synthetic source"
+        (root / "ready" / "source.mp4").write_bytes(data)
+        limits = Limits(100000, 0)
+        source = ingest_fixture(root, Completion("source.mp4", len(data), hashlib.sha256(data).hexdigest()), limits)
+        rec = register_fixture_recording(self.path, root, source, limits,
+            registration_key="synthetic:rec", provenance_ref="fixture:prov",
+            actor_ref="actor", correlation_id="corr")
+        claim = FixtureClaim(rec, 1, 1, "grant", "fixture:evidence", "reviewer", "actor", "corr",
+                             1000, 2000, TRANSCRIBE, None, 1)
+        evidence = {claim.evidence_ref: fixture_evidence(claim, source_sha256=source.sha256)}
+        append_fixture_revision(self.path, claim, expected_revision=0, evidence=evidence)
+        result = admit_fixture(self.path, root, AdmissionRequest(rec, TRANSCRIBE, 1, 1),
+                               limits, clock=lambda: 1500, evidence=evidence)
+        self.assertTrue(result.eligible)
+        return ("a"*64, result.job_id, b"{}", b"{}", "b"*64, 2, 1)
+
+    def insert_row(self, conn, row, replace=False):
+        verb = "INSERT OR REPLACE" if replace else "INSERT"
+        conn.execute(verb + """ INTO fixture_transcript(request_key,admission_job_id,
+            canonical_request,canonical_payload,content_sha256,byte_count,synthetic)
+            VALUES(?,?,?,?,?,?,?)""", row)
+
+    def test_bound_row_immutable(self):
+        row = self.bound_row()
+        with db._connection(self.path, mode="rw") as conn:
+            self.insert_row(conn, row)
+            for sql in ("UPDATE fixture_transcript SET byte_count=2", "DELETE FROM fixture_transcript"):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(sql)
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.insert_row(conn, row, replace=True)
+            self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript").fetchone(), (1,))
+
+    def test_stop_blocks_bound_insert(self):
+        row = self.bound_row()
+        db.emergency_stop(self.path)
+        with db._connection(self.path, mode="rw") as conn:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.insert_row(conn, row)
+
+    def test_audit_immutable(self):
+        row = self.bound_row()
+        with db._connection(self.path, mode="rw") as conn:
+            self.insert_row(conn, row)
+            conn.execute("""INSERT INTO fixture_transcript_event(request_key,admission_job_id,operation,outcome,reason_code)
+                VALUES(?,?,'register','accepted','registered')""", row[:2])
+            for sql in ("UPDATE fixture_transcript_event SET reason_code='replayed'",
+                        "DELETE FROM fixture_transcript_event"):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(sql)
+            self.assertEqual(conn.execute("SELECT reason_code FROM fixture_transcript_event").fetchall(), [("registered",)])
