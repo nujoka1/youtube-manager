@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 235
+MIN_TESTS = 236
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -141,7 +141,7 @@ def run(command, *, cwd=ROOT, env=None, timeout=180) -> str:
     return result.stdout
 
 
-REQUIRED_TRANSCRIPT_STORE_TESTS = frozenset(["test_register_and_replay","test_conflict_preserves_original","test_wrong_source_denied","test_invalid_payload_denied","test_stop_denies_replay","test_revocation_denies_registration","test_audit_failure_rolls_back_candidate","test_read_verified","test_read_missing","test_read_stop","test_read_revocation","test_read_wrong_binding","test_read_audit_failure_withholds_bytes","test_corrupt_row_verifier","test_concurrent_identical_registration","test_concurrent_conflicting_registration","test_cross_process_registration_contention","test_corrupt_storage_denies_read_and_replay","test_read_commit_failure_withholds_bytes","test_process_termination_registration","test_clock_high_water_survives_registration_audit_failure","test_clock_high_water_survives_retrieval_audit_failure","test_full_transaction_failure_loses_clock_observation","test_pending_intent_blocks_all_decision_paths"])
+REQUIRED_TRANSCRIPT_STORE_TESTS = frozenset(["test_register_and_replay","test_conflict_preserves_original","test_wrong_source_denied","test_invalid_payload_denied","test_stop_denies_replay","test_revocation_denies_registration","test_audit_failure_rolls_back_candidate","test_read_verified","test_read_missing","test_read_stop","test_read_revocation","test_read_wrong_binding","test_read_audit_failure_withholds_bytes","test_corrupt_row_verifier","test_concurrent_identical_registration","test_concurrent_conflicting_registration","test_cross_process_registration_contention","test_corrupt_storage_denies_read_and_replay","test_read_commit_failure_withholds_bytes","test_process_termination_registration","test_clock_high_water_survives_registration_audit_failure","test_clock_high_water_survives_retrieval_audit_failure","test_full_transaction_failure_loses_clock_observation","test_pending_intent_blocks_all_decision_paths","test_active_rights_intent_blocks_competing_transcript"])
 
 
 def check_required_transcript_store_tests(output):
