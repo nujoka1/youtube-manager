@@ -58,6 +58,25 @@ class TranscriptionTests(unittest.TestCase):
                 with self.assertRaises(TranscriptionContractError):
                     replace(self.request, **{field: value})
 
+    def test_action_binding(self):
+        self.assertEqual(json.loads(self.request.canonical_bytes())["action_mask"], 2)
+        for value in (0, 1, 3, True, "2", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(TranscriptionContractError, "^transcribe_action_required$"):
+                    replace(self.request, action_mask=value)
+
+    def test_original_timeline_binding(self):
+        canonical = json.loads(self.request.canonical_bytes())
+        self.assertEqual(canonical["timeline_origin_ms"], 0)
+        self.assertEqual(canonical["timebase"], "source_relative_ms")
+        for field, value in (("timeline_origin_ms", 1), ("timeline_origin_ms", -1),
+                             ("timeline_origin_ms", False), ("timeline_origin_ms", "0"),
+                             ("timebase", "seconds"), ("timebase", "wall_clock"),
+                             ("timebase", None)):
+            with self.subTest(field=field, value=value):
+                with self.assertRaisesRegex(TranscriptionContractError, "^invalid_timebase$"):
+                    replace(self.request, **{field: value})
+
     def test_wrong_request(self):
         self.result["request_key"] = "d"*64
         self.reject()
