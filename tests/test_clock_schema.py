@@ -46,3 +46,17 @@ class ClockSchemaTests(unittest.TestCase):
             conn.execute("DROP TABLE clock_intent")
         with self.assertRaises(db.DatabaseError):
             db.read_state(self.path)
+
+    def test_replace_cannot_overwrite_pending_intent(self):
+        with db._connection(self.path, mode="rw") as conn:
+            conn.execute("INSERT INTO clock_intent(id,token) VALUES(1,?)", ("a"*32,))
+            before = conn.execute("SELECT * FROM clock_intent").fetchall()
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute("INSERT OR REPLACE INTO clock_intent(id,token) VALUES(1,?)", ("b"*32,))
+            self.assertEqual(conn.execute("SELECT * FROM clock_intent").fetchall(), before)
+
+    def test_missing_replacement_guard_rejected(self):
+        with db._connection(self.path, mode="rw") as conn:
+            conn.execute("DROP TRIGGER clock_intent_no_replace")
+        with self.assertRaises(db.DatabaseError):
+            db.read_state(self.path)
