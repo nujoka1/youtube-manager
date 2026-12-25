@@ -168,3 +168,6 @@ Commit 2d367128 adds pending clock intent schema and three tests. Hosted run 518
 
 ### Schema 10 hosted regression PASS
 Run 51863958470: all four completed logs inspected, 230 tests per lane (920 executions), 28 contract + 8 schema + 23 store mandatory. Shared source SHA256 12b5b3cdb69e2297c003e057a22e15b263ca73edfc17e362e93bd0a8d2320f87; CI revision 5e6e571c7a80ee9878169ab50bb59b027c850a97. Schema foundation only; runtime intent integration remains open. No independent ZIP inspection or operational authorization.
+
+### Runtime clock guard checkpoint
+Shared intent primitive 1f171fa integrated into rights, admission and transcript decisions through a5981d0. Admission crash regression corrected in 6650013; run 51864343448 completed successfully in all four Python lanes. Cross-entry-point pending denial test d7f08fa and mandatory gate d98bc56 require 234 tests per lane; newer revision not yet qualified. Concurrent mixed API contention, storage lineage and trusted time remain open. Issue #3 remains open; fixture-only authority.
