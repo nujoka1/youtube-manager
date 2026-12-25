@@ -55,7 +55,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(job.state, JobState.QUARANTINED)
         self.assertEqual(job.failure_reason,"legacy_unleased_claim")
         self.assertIsNone(run_one(self.path))
-        self.assertEqual(self.sql("PRAGMA user_version"),[(9,)])
+        self.assertEqual(self.sql("PRAGMA user_version"),[(10,)])
 
     def test_v4_failure_rolls_back_migration_and_legacy_job(self):
         self.v3()
