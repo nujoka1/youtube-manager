@@ -225,6 +225,67 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertCountEqual(self.query("SELECT reason_code FROM fixture_transcript_event WHERE operation='register'"),
                               [("registered",), ("conflict",)])
 
+    def test_cross_process_registration_contention(self):
+        import multiprocessing
+        import sys
+        ctx = multiprocessing.get_context("fork")
+        for conflict in (False, True):
+            with self.subTest(conflict=conflict):
+                request = replace(self.request, model_id=f"fixture-process-{conflict}")
+                payloads = [self.payload(request, text="First"),
+                            self.payload(request, text="Second" if conflict else "First")]
+                last_event = self.query("SELECT coalesce(max(id),0) FROM fixture_transcript_event")[0][0]
+                barrier = ctx.Barrier(2, timeout=10)
+                results = ctx.Queue()
+
+                def child(payload):
+                    try:
+                        barrier.wait()
+                        result = store.register_fixture_transcript(
+                            self.path, self.root, request, payload, self.limits,
+                            clock=lambda: 1500, evidence=self.evidence)
+                        results.put((result.accepted, result.reason, result.audit_persisted,
+                                     result.execution_authorized))
+                    except Exception as exc:
+                        results.put((False, type(exc).__name__, False, False))
+
+                processes = [ctx.Process(target=child, args=(payload,)) for payload in payloads]
+                sys.stdout.flush()
+                sys.stderr.flush()
+                try:
+                    for process in processes:
+                        process.start()
+                    outcomes = [results.get(timeout=20) for _ in processes]
+                    for process in processes:
+                        process.join(20)
+                        self.assertEqual(process.exitcode, 0)
+                finally:
+                    for process in processes:
+                        if process.is_alive():
+                            process.terminate()
+                            process.join(5)
+                        process.close()
+                    results.close()
+                    results.join_thread()
+
+                self.assertCountEqual([outcome[1] for outcome in outcomes],
+                                      ["registered", "conflict" if conflict else "replayed"])
+                self.assertTrue(all(outcome[2] and not outcome[3] for outcome in outcomes))
+                self.assertEqual(sum(outcome[0] for outcome in outcomes), 1 if conflict else 2)
+                with db._connection(self.path, mode="ro") as conn:
+                    self.assertEqual(conn.execute(
+                        "SELECT count(*) FROM fixture_transcript WHERE request_key=?",
+                        (request.request_key,)).fetchone(), (1,))
+                    self.assertCountEqual(conn.execute(
+                        "SELECT reason_code FROM fixture_transcript_event WHERE id>? AND operation='register'",
+                        (last_event,)).fetchall(),
+                        [("registered",), ("conflict" if conflict else "replayed",)])
+                    self.assertEqual(conn.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+                    self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+                self.assertIn(self.read(request).transcript,
+                              [validate_fixture_transcript(request, payload).canonical_payload
+                               for payload in payloads])
+
     def test_corrupt_storage_denies_read_and_replay(self):
         self.assertTrue(self.register().accepted)
         # Simulate privileged storage damage, restoring the exact schema before access.
@@ -336,3 +397,4 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(self.read().reason, "admission_denied")
         self.assertEqual(self.register().reason, "admission_denied")
         self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
+
