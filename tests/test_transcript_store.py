@@ -471,3 +471,31 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(observations, [])
         self.assertEqual(self.query("SELECT token FROM clock_intent"), [("a"*32,)])
         self.assertEqual(self.query("SELECT * FROM fixture_transcript"), before)
+
+    def test_active_rights_intent_blocks_competing_transcript(self):
+        from contextlib import contextmanager
+        from youtube_manager import rights
+        calls = 0
+        observed = []
+        @contextmanager
+        def interleave(conn, *, write):
+            nonlocal calls
+            calls += 1
+            with db._transaction(conn, write=write):
+                yield
+            if calls == 1:
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    competing = pool.submit(self.register).result(timeout=10)
+                observed.append(competing.accepted)
+                self.assertEqual(self.query("SELECT count(*) FROM clock_intent"), [(1,)])
+        with patch.object(rights, "_transaction", interleave):
+            verdict = rights.evaluate(self.path, recording_id=self.request.recording_id,
+                requested_actions=TRANSCRIBE, expected_rights_revision=1,
+                expected_policy_revision=1, destination_channel_id=None,
+                clock=lambda: 1500, evidence=self.evidence)
+        self.assertTrue(verdict.eligible)
+        self.assertFalse(verdict.execution_authorized)
+        self.assertEqual(observed, [False])
+        self.assertEqual(self.query("SELECT count(*) FROM clock_intent"), [(0,)])
+        self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(0,)])
+        self.assertTrue(self.register().accepted)
