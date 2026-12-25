@@ -1,3 +1,4 @@
+from contextlib import closing
 """Offline SQL invariants and migration regression; no live rights decisions."""
 import sqlite3
 import tempfile
@@ -194,7 +195,7 @@ class RightsSchemaTests(unittest.TestCase):
 
     def test_preexisting_fk_violation_blocks_migration(self):
         self.create_v5()
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.execute("PRAGMA foreign_keys=OFF")
             conn.execute("INSERT INTO job_dependency(job_id,prerequisite_id) VALUES(2,1)")
         with self.assertRaises(db.DatabaseError):
