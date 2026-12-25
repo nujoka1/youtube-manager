@@ -85,7 +85,10 @@ class ValidationGateTests(unittest.TestCase):
         names = ("test_upgrade_preserves_stop_and_history", "test_upgrade_rolls_back",
                  "test_populated_v8_upgrade_preserves_all_existing_rows", "test_missing_trigger_rejected",
                  "test_unbound_insert_rejected", "test_bound_row_immutable",
-                 "test_stop_blocks_bound_insert", "test_audit_immutable")
+                 "test_stop_blocks_bound_insert", "test_audit_immutable",
+                 "test_accepted_audit_operation_binding",
+                 "test_accepted_audit_wrong_admission_rejected",
+                 "test_missing_audit_binding_guard_rejected")
         lines = [f"{name} (test_transcript_schema.TranscriptSchemaTests.{name}) ... ok" for name in names]
         self.assertEqual(GATE.check_required_transcript_schema_tests("\n".join(lines)), len(names))
         for index, name in enumerate(names):
