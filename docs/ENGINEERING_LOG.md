@@ -104,3 +104,6 @@ Artifact metadata (not independent byte verification):
 - 3.13: 17871808443, sha256:542bde6454c00d1106aa57858b0b1d53aa3cdf6db2081a71342d7085627f0f30
 - 3.14: 17871967827, sha256:7497e12f3333b0f66e74a04831a90887b05f2f5d04ea796be8fc534df39c5531
 Final contract conformance and independent ZIP verification remain open; no merge or operational authorization.
+
+### Independent artifact verification — 2026-12-25
+Downloaded all four original ZIP archives for run 51847546028. Independently computed SHA-256 over each archive and matched all four digests in the preceding manifest. ZIP CRC checks passed; each archive contained exactly validation-report.json. Parsed reports confirmed full_offline PASS, 192 tests and 26 mandatory transcription tests per lane, common source digest and CI merge revision as recorded above. Regression durations for 3.11/3.12/3.13/3.14: 7.169/7.538/6.675/5.753 seconds. Artifact byte verification PASS for this run. Wheel binaries were not independently downloaded; wheel digests differ across some lanes and reproducible builds are not established. Final contract conformance and merge remain pending.
