@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 201
+MIN_TESTS = 208
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -141,6 +141,16 @@ def run(command, *, cwd=ROOT, env=None, timeout=180) -> str:
     return result.stdout
 
 
+REQUIRED_TRANSCRIPT_STORE_TESTS = frozenset(["test_register_and_replay","test_conflict_preserves_original","test_wrong_source_denied","test_invalid_payload_denied","test_stop_denies_replay","test_revocation_denies_registration","test_audit_failure_rolls_back_candidate"])
+
+
+def check_required_transcript_store_tests(output):
+    passed = set(re.findall(r"^(test_\w+) \(test_transcript_store\.TranscriptStoreTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_TRANSCRIPT_STORE_TESTS <= passed:
+        raise ValidationFailure("required transcript store tests missing or unsuccessful")
+    return len(REQUIRED_TRANSCRIPT_STORE_TESTS)
+
+
 def test_gate() -> dict:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
@@ -148,6 +158,7 @@ def test_gate() -> dict:
     summary = parse_test_summary(output)
     summary["required_transcription_tests"] = check_required_transcription_tests(output)
     summary["required_transcript_schema_tests"] = check_required_transcript_schema_tests(output)
+    summary["required_transcript_store_tests"] = check_required_transcript_store_tests(output)
     return summary
 
 
