@@ -72,3 +72,24 @@ class ClockGuardTests(unittest.TestCase):
             with clock_transaction(conn):
                 pass
         self.assertEqual(self.pending(), 0)
+
+    def test_pending_intent_survives_backup_restore(self):
+        with db._connection(self.path, mode="rw") as conn:
+            with self.assertRaises(sqlite3.OperationalError):
+                with clock_transaction(conn):
+                    raise sqlite3.OperationalError("injected")
+        restored = self.path.with_name("restored.sqlite")
+        source = sqlite3.connect(self.path)
+        destination = sqlite3.connect(restored)
+        try:
+            source.backup(destination)
+        finally:
+            destination.close()
+            source.close()
+        db.initialize(restored)
+        with db._connection(restored, mode="rw") as conn:
+            with self.assertRaises(db.DatabaseError):
+                with clock_transaction(conn):
+                    self.fail("restored pending intent bypassed")
+            self.assertEqual(conn.execute("SELECT count(*) FROM clock_intent").fetchone(), (1,))
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
