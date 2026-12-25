@@ -7,7 +7,7 @@ Master plan is the authoritative dependency and acceptance-gate specification.
 | YTM-001 | Requirements and architecture | In progress — design review; owner confirmation pending |
 | YTM-002 | Persistent orchestration | Accepted — offline development only (002A–002H); production NO-GO |
 | YTM-003 | Rights and intake | Accepted — 003A–003F local and hosted offline qualification PASS; fixture-only development; production NO-GO |
-| YTM-004 | Transcription | In progress — 004A design complete; 004B fixture contract accepted and merged; post-merge hosted PASS; 004C scope approval pending |
+| YTM-004 | Transcription | In progress — 004A design complete; 004B fixture contract accepted and merged; post-merge hosted PASS; 004C fixture persistence accepted and merged; 004D authorization pending |
 | YTM-005 | Clip intelligence | Pending |
 | YTM-006 | Media production | Pending |
 | YTM-007 | Metadata and branding | Pending |
@@ -39,11 +39,11 @@ Each ticket requires scope, dependencies, acceptance tests, evidence, known limi
 - 003C: [deterministic fixture rights lifecycle](RIGHTS_ENGINE.md); local gates passed, hosted pending.
 - 003D: [bounded fixture intake and verified storage](MEDIA_INTAKE.md); local gates passed, hosted qualification pending.
 - 003E: [offline admission integration and audit](FIXTURE_ADMISSION.md); local gates passed, hosted qualification pending.
-- 003F: [independent fresh-copy acceptance](RIGHTS_INTAKE_ACCEPTANCE.md); local and four-lane hosted offline PASS after remediation; run 51298197653, artifact digests and reports verified.
+- 003F: [independent fresh-copy acceptance](RIGHTS_INTAKE_ACCEPTANCE.md); local and four-lane hosted offline PASS after remediation; run 51298197653, hosted logs and artifact metadata verified; independent ZIP digest/content inspection not established.
 
 ## YTM-004 implementation sequence
 - 004A: [transcription architecture and contract](TRANSCRIPTION_ARCHITECTURE.md); design baseline only; owner-authorized fixture-only exception.
 - 004B: fixture contract accepted for integration preparation; run 51848053520 passed 194 tests per lane including 28 mandatory transcription tests on Python 3.11–3.14. See TRANSCRIPTION_ACCEPTANCE.md and ENGINEERING_LOG.md. Merged at a6e3ec1; post-merge run 51848484138 passed all four lanes. No operational authorization.
-- 004C: proposed fixture persistence/integration and recovery qualification; separate scope review before implementation.
+- 004C: accepted fixture persistence, schema 10, audit and clock guard; PR #2 merged at 60e9a2a; post-merge run 51865761640 passed 242 tests per lane, 74 mandatory, four lanes. Operational recovery, stale backup and physical durability remain release blockers.
 - 004D: future separately authorized real ASR adapter and target-host evaluation.
 - 004E: independent acceptance including full hosted matrix and quality evidence; dependent on remaining real-world and release gates.
