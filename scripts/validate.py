@@ -19,8 +19,10 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 192
+MIN_TESTS = 194
 REQUIRED_TRANSCRIPTION_TESTS = {
+    "test_action_binding",
+    "test_original_timeline_binding",
     "test_json_integer_overflow",
     "test_json_integer_boundary",
     "test_valid_and_stable",
