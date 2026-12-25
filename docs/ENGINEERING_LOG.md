@@ -177,3 +177,6 @@ Run 51864443798: four completed successful lanes, inspected logs 234 tests each 
 
 ### Clock contention qualification PASS
 Run 51864713677: four successful lanes, inspected logs 236 tests each (944 executions), 28 contract + 8 schema + 25 store + 4 guard mandatory. Source SHA256 190f8d03fa8525b9f807924a4555def1753b9c52c36a1c7d19ac55ded9e0bbb8; CI revision 1ccec72a946460c28e3bd56a9ea64ba6972783e1. Deterministic competing connection and mixed rights/transcript contention passed. Recovery policy proposed in b844552; no recovery implementation or operational authority. Sustained workload, stale backup lineage, trusted time and power-loss qualification remain open.
+
+### Consistent backup restoration PASS
+Run 51864869496: all four completed successful lanes, inspected logs 237 tests each (948 executions), 28 contract + 8 schema + 25 store + 5 guard mandatory. Source SHA256 4cea6c5d3353a888d01959e6bb3431d16313b1cb910f309458f3f3f10180a860; CI revision af3ed8bf4abbd1d56a83185a218e6ab8b29618f0. Backup containing pending intent remains denied after restore. Stale backup predating intent is not protected; external lineage checkpoint requirement documented in be202d1. Operational release remains blocked. Next: final fixture acceptance review and integration.
