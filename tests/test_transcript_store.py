@@ -434,3 +434,40 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertFalse(self.register().accepted)
         self.assertEqual(self.query("SELECT count(*) FROM clock_intent"), [(1,)])
 
+
+    def test_pending_intent_blocks_all_decision_paths(self):
+        from youtube_manager.rights import evaluate
+        from youtube_manager.admission import recheck_fixture_admission
+        self.assertTrue(self.register().accepted)
+        before = self.query("SELECT * FROM fixture_transcript")
+        with db._connection(self.path, mode="rw") as conn:
+            conn.execute("INSERT INTO clock_intent(id,token) VALUES(1,?)", ("a"*32,))
+        db.initialize(self.path)
+        observations = []
+        def clock():
+            observations.append(1500)
+            return 1500
+        r = self.request
+        rights = evaluate(self.path, recording_id=r.recording_id,
+            requested_actions=TRANSCRIBE, expected_rights_revision=1,
+            expected_policy_revision=1, destination_channel_id=None,
+            clock=clock, evidence=self.evidence)
+        admission = admit_fixture(self.path, self.root,
+            AdmissionRequest(r.recording_id, TRANSCRIBE, 1, 1), self.limits,
+            clock=clock, evidence=self.evidence)
+        recheck = recheck_fixture_admission(self.path, self.root, r.admission_job_id,
+            self.limits, clock=clock, evidence=self.evidence)
+        registration = store.register_fixture_transcript(self.path, self.root, r,
+            self.payload(), self.limits, clock=clock, evidence=self.evidence)
+        retrieval = store.read_fixture_transcript(self.path, self.root, r,
+            self.limits, clock=clock, evidence=self.evidence)
+        for verdict in (rights, admission, recheck):
+            self.assertFalse(verdict.eligible)
+            self.assertFalse(verdict.execution_authorized)
+        for verdict in (registration, retrieval):
+            self.assertFalse(verdict.accepted)
+            self.assertFalse(verdict.execution_authorized)
+        self.assertIsNone(retrieval.transcript)
+        self.assertEqual(observations, [])
+        self.assertEqual(self.query("SELECT token FROM clock_intent"), [("a"*32,)])
+        self.assertEqual(self.query("SELECT * FROM fixture_transcript"), before)
