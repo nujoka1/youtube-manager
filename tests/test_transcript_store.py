@@ -258,3 +258,45 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(result.reason, "persistence_failure")
         self.assertEqual(self.query("SELECT operation FROM fixture_transcript_event"), [("register",)])
         self.assertTrue(self.read().accepted)
+
+    def test_process_termination_registration(self):
+        import multiprocessing
+        import os
+        from contextlib import contextmanager
+        ctx = multiprocessing.get_context("fork")
+        for phase in ("before", "after"):
+            with self.subTest(phase=phase):
+                request = replace(self.request, model_id="fixture-model-" + phase)
+                payload = self.payload(request)
+                def child():
+                    original = store._transaction
+                    @contextmanager
+                    def terminate(conn, *, write):
+                        with original(conn, write=write):
+                            yield
+                            if phase == "before":
+                                os._exit(71)
+                        os._exit(72)
+                    with patch.object(store, "_transaction", terminate):
+                        self.register(request, payload)
+                    os._exit(73)
+                process = ctx.Process(target=child)
+                process.start()
+                try:
+                    process.join(15)
+                    self.assertEqual(process.exitcode, 71 if phase == "before" else 72)
+                finally:
+                    if process.is_alive():
+                        process.kill()
+                        process.join(5)
+                    process.close()
+                if phase == "before":
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(0,)])
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript_event"), [(0,)])
+                    self.assertEqual(self.register(request, payload).reason, "registered")
+                else:
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(2,)])
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript_event"), [(2,)])
+                    self.assertEqual(self.register(request, payload).reason, "replayed")
+                self.assertEqual(self.query("PRAGMA integrity_check"), [("ok",)])
+                self.assertEqual(self.query("PRAGMA foreign_key_check"), [])
