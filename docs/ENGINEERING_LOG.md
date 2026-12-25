@@ -192,3 +192,6 @@ Run 51865143575: inspected four completed successful jobs, 239 tests each (956 e
 
 ### Audit integrity qualification PASS
 Run 51865566131: inspected all four completed successful jobs, 242 tests each (968 executions), 28 contract + 11 transcript schema + 25 store + 5 clock guard + 5 clock schema mandatory. Source SHA256 5605cf76509b2d54591f8f76e05db6cb868b40677d36c161633e78f13c9279ac; CI revision 4d44d0380465bd314858495ff2c7a8a5b9d97d8d. Two valid admission mismatch, operation/reason guard and missing trigger passed. Fixture acceptance and integration pending. Operational blockers unchanged.
+
+### YTM-004C main post-merge qualification PASS
+PR #2 merged at 60e9a2a8d28224d0be9ea20873af0bc050c1aca7. Run 51865761640: inspected all four completed successful jobs, 242 tests each (968 executions), 74 mandatory each. Source SHA256 5605cf76509b2d54591f8f76e05db6cb868b40677d36c161633e78f13c9279ac matches pre-merge evidence. Fixture persistence qualified on main. Operational release remains blocked; no real ASR or account actions authorized. Next update ticket/acceptance records and obtain explicit scope for actual ASR integration.
