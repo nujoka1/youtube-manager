@@ -224,3 +224,37 @@ class TranscriptStoreTests(unittest.TestCase):
                          validate_fixture_transcript(self.request, payloads[winner]).canonical_payload)
         self.assertCountEqual(self.query("SELECT reason_code FROM fixture_transcript_event WHERE operation='register'"),
                               [("registered",), ("conflict",)])
+
+    def test_corrupt_storage_denies_read_and_replay(self):
+        self.assertTrue(self.register().accepted)
+        # Simulate privileged storage damage, restoring the exact schema before access.
+        with db._connection(self.path, mode="rw") as conn, db._transaction(conn, write=True):
+            trigger = conn.execute("SELECT sql FROM sqlite_schema WHERE name=?",
+                                   ("fixture_transcript_no_update",)).fetchone()[0]
+            conn.execute("DROP TRIGGER fixture_transcript_no_update")
+            conn.execute("UPDATE fixture_transcript SET content_sha256=?", ("d"*64,))
+            conn.execute(trigger)
+        before = self.query("SELECT * FROM fixture_transcript")
+        self.assertEqual(self.read().reason, "corrupt")
+        result = self.register()
+        self.assertFalse(result.accepted)
+        self.assertEqual(result.reason, "corrupt")
+        self.assertEqual(self.query("SELECT * FROM fixture_transcript"), before)
+        self.assertEqual(self.query("SELECT operation,reason_code FROM fixture_transcript_event ORDER BY id"),
+                         [("register", "registered"), ("read", "corrupt"), ("register", "corrupt")])
+
+    def test_read_commit_failure_withholds_bytes(self):
+        from contextlib import contextmanager
+        self.assertTrue(self.register().accepted)
+        @contextmanager
+        def fail_commit(conn, *, write):
+            with db._transaction(conn, write=write):
+                yield
+                raise sqlite3.OperationalError("injected pre-commit failure")
+        with patch.object(store, "_transaction", fail_commit):
+            result = self.read()
+        self.assertFalse(result.accepted)
+        self.assertFalse(result.audit_persisted)
+        self.assertEqual(result.reason, "persistence_failure")
+        self.assertEqual(self.query("SELECT operation FROM fixture_transcript_event"), [("register",)])
+        self.assertTrue(self.read().accepted)
