@@ -19,7 +19,37 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 164
+MIN_TESTS = 194
+REQUIRED_TRANSCRIPTION_TESTS = {
+    "test_action_binding",
+    "test_original_timeline_binding",
+    "test_json_integer_overflow",
+    "test_json_integer_boundary",
+    "test_valid_and_stable",
+    "test_recording_binding",
+    "test_request_invalid_fields",
+    "test_wrong_request",
+    "test_unknown_field",
+    "test_duplicate_key",
+    "test_invalid_json",
+    "test_payload_limit",
+    "test_coverage_gap",
+    "test_coverage_overlap",
+    "test_incomplete_coverage",
+    "test_missing_speech",
+    "test_boolean_timestamp",
+    "test_segment_outside_speech",
+    "test_word_overlap",
+    "test_word_text_mismatch",
+    "test_invalid_score",
+    "test_score_range_bound_to_request",
+    "test_invalid_score_range",
+    "test_unsupported_language",
+    "test_invalid_unicode",
+    "test_no_speech",
+    "test_uncertainty_not_silence",
+    "test_inert_instruction_text",
+}
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
     "subprocess", "ctypes", "pickle", "marshal", "importlib", "webbrowser",
@@ -115,7 +145,18 @@ def test_gate() -> dict:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
     output = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], env=env)
-    return parse_test_summary(output)
+    summary = parse_test_summary(output)
+    summary["required_transcription_tests"] = check_required_transcription_tests(output)
+    return summary
+
+
+def check_required_transcription_tests(output: str) -> int:
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_transcription\.TranscriptionTests\.\1\) \.\.\. ok$",
+        output, re.MULTILINE))
+    if not REQUIRED_TRANSCRIPTION_TESTS <= passed:
+        raise ValidationFailure("required transcription tests missing or not passed")
+    return len(REQUIRED_TRANSCRIPTION_TESTS)
 
 
 def parse_test_summary(output: str) -> dict:

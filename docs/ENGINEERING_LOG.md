@@ -87,3 +87,31 @@
 
 ## 2026-12-25
 - YTM-003F hosted offline qualification PASS: run 51298197653, four lanes, 164 tests each, downloaded ZIP digests and report contents independently verified. Owner temporarily made repository public; full history audit incomplete. See RIGHTS_INTAKE_ACCEPTANCE.md. YTM-003 accepted for fixture-only development; production NO-GO. Next verify 004B implementation state.
+
+
+## 2026-12-25 — YTM-004B qualification checkpoint
+- Draft PR #1 isolates fixture-only transcription changes from main.
+- Hosted run 51846850824: 186 tests per Python 3.11–3.14 lane, all passed; CI merge revision 81d827bcc7eaf293cc1d344ffc773955e8474b56 compared with head 8d42a719657ae9e64bee7ea2ecd9a998b65faf3d, zero file differences.
+- Hosted run 51847269711: 190 tests and 24 required transcription tests per lane, all passed; static policy, package, isolated installation, pip check and offline CLI passed. Head 04df7432c313007e059c5cdf9fc324bff9f6e935; CI merge revision 033f9f0f69f4e58e35d248c7a1227caaed3e7bec, zero file differences. Reported source digest b2bb2dc0dc6c74b5e845b1b3fbdd2f8582f65543b2152cfd66cddb1268fd653e identical across lanes. Job logs inspected; artifact metadata verified, independent ZIP byte hashing outstanding.
+- Subsequent numerical parsing hardening and two mandatory boundary tests raise expected baseline to 192 tests, including 26 named transcription tests. Code revision 0027491ff82effa94dc307e7871e6541061cac00; run 51847546028 in progress at checkpoint. No pass claim for this revision yet.
+- Final contract review, evidence integrity and acceptance remain open. No real ASR, media, paid calls, publishing or main merge. Production NO-GO.
+
+### Hardened hosted evidence — 2026-12-25
+Run 51847546028 completed successfully: 192 tests and 26 mandatory transcription tests per Python 3.11–3.14 lane (768 total executions). Static policy, packaging, clean installation, pip check and offline CLI smoke passed in all four logs. Tested head 0027491ff82effa94dc307e7871e6541061cac00; CI merge 173e712cf27bb5809e0c966eefcb27c9c9ea523e; GitHub comparison returned zero changed files. Subsequent checkpoint 57e89b433cfaaa9ffb800721f3d23d88ca2ee2f2 changed only this log. Common reported source SHA-256 67e3b6d323740c6b5236f1c8b889b045794be0305949b9e1383a533115518d56.
+Artifact metadata (not independent byte verification):
+- 3.11: 17872312991, sha256:8321df7d09a5a0d7b570cb9c8a7759c64bb50ace5305f075df7ead9e96584e5e
+- 3.12: 17871759756, sha256:5d7d3f4fb4c652646320b4626ec2a589255b1bad12789863d6cecca289885fe3
+- 3.13: 17871808443, sha256:542bde6454c00d1106aa57858b0b1d53aa3cdf6db2081a71342d7085627f0f30
+- 3.14: 17871967827, sha256:7497e12f3333b0f66e74a04831a90887b05f2f5d04ea796be8fc534df39c5531
+Final contract conformance and independent ZIP verification remain open; no merge or operational authorization.
+
+### Independent artifact verification — 2026-12-25
+Downloaded all four original ZIP archives for run 51847546028. Independently computed SHA-256 over each archive and matched all four digests in the preceding manifest. ZIP CRC checks passed; each archive contained exactly validation-report.json. Parsed reports confirmed full_offline PASS, 192 tests and 26 mandatory transcription tests per lane, common source digest and CI merge revision as recorded above. Regression durations for 3.11/3.12/3.13/3.14: 7.169/7.538/6.675/5.753 seconds. Artifact byte verification PASS for this run. Wheel binaries were not independently downloaded; wheel digests differ across some lanes and reproducible builds are not established. Final contract conformance and merge remain pending.
+
+### Final action/timeline qualification — 2026-12-25
+Code head e78f215493c928ff8f1b91234456030ad9999cea, run 51848053520, CI merge 4d3ab7a91a9846d1ea4fe064fe3c32503100c4a6 (zero file differences). All four Python 3.11–3.14 lanes passed 194 tests including 28 mandatory transcription tests (776 executions). Source SHA-256 2617282fa5c5dc69dc997620861506ba8f59f39bce204ecae8efcbd15d283ef4. Downloaded ZIP bytes independently hashed and matched GitHub metadata; CRC checks passed and each contained exactly validation-report.json. Parsed reports confirm full_offline PASS, source and revision above, static policy, packaging, clean installation, pip check and CLI smoke PASS.
+- 3.11: 17872713293 / 8f131fa1b83ea9c0a27fa844f0b5123b4013a1f36753cdbc389b137fbd3cacb8
+- 3.12: 17873036035 / c684b9694548ddc48e0017acb9bdecf0e688d2367f4534213f2a7b80c2aa7085
+- 3.13: 17872212768 / b88966f452273091bd4a852a97d63a47afd5303b10681b9857d4cebf1e1e88ce
+- 3.14: 17872950869 / aaf15b9c6008ee3fa5fc7b2afa83c428c3e7c3f21eca541dd375e3576e4b75a8
+Historical 164- and 192-test archives also rehashed in this checkpoint and matched previously recorded manifests. Wheel bytes not independently verified; reproducible builds not established. Fixture-only scope; no operational authorization. Final acceptance review and merge pending.
