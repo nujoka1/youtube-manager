@@ -3,6 +3,7 @@ from dataclasses import dataclass, field, replace
 import sqlite3
 
 from .admission import _decision_savepoint, _recheck_binding_locked
+from .clock_guard import clock_transaction
 from .database import DatabaseError, _connection, _transaction
 from .intake import IntakeError, Limits, _locked
 from .transcription import (FixtureTranscriptionRequest, TranscriptionContractError,
@@ -46,7 +47,7 @@ def register_fixture_transcript(path, root, request, payload, limits, *, clock, 
     except (TranscriptionContractError, TypeError, ValueError):
         return _denial(path, "invalid_request")
     try:
-        with _locked(root) as dirs, _connection(path, mode="rw") as conn, _transaction(conn, write=True):
+        with _locked(root) as dirs, _connection(path, mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
             reason, binding = _recheck_binding_locked(
                 conn, dirs, request.admission_job_id, limits, clock, evidence)
             try:
@@ -127,7 +128,7 @@ def read_fixture_transcript(path, root, request, limits, *, clock, evidence):
     except (TypeError, ValueError):
         return deny("invalid_request")
     try:
-        with _locked(root) as dirs, _connection(path, mode="rw") as conn, _transaction(conn, write=True):
+        with _locked(root) as dirs, _connection(path, mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
             reason, binding = _recheck_binding_locked(
                 conn, dirs, request.admission_job_id, limits, clock, evidence)
             try:
