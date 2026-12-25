@@ -49,3 +49,26 @@ class ClockGuardTests(unittest.TestCase):
                 with clock_transaction(conn):
                     self.fail("pending intent bypassed")
         self.assertEqual(self.pending(), 1)
+
+    def test_competing_connection_cannot_take_pending_intent(self):
+        calls = 0
+        @contextmanager
+        def interleave(conn, *, write):
+            nonlocal calls
+            calls += 1
+            with db._transaction(conn, write=write):
+                yield
+            if calls == 1:
+                with db._connection(self.path, mode="rw") as competitor:
+                    with self.assertRaises(db.DatabaseError):
+                        with clock_transaction(competitor):
+                            self.fail("competing decision entered")
+                self.assertEqual(self.pending(), 1)
+        with db._connection(self.path, mode="rw") as conn:
+            with clock_transaction(conn, transaction=interleave):
+                self.assertEqual(self.pending(), 1)
+        self.assertEqual(self.pending(), 0)
+        with db._connection(self.path, mode="rw") as conn:
+            with clock_transaction(conn):
+                pass
+        self.assertEqual(self.pending(), 0)
