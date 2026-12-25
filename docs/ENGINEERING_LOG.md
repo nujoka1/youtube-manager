@@ -87,3 +87,11 @@
 
 ## 2026-12-25
 - YTM-003F hosted offline qualification PASS: run 51298197653, four lanes, 164 tests each, downloaded ZIP digests and report contents independently verified. Owner temporarily made repository public; full history audit incomplete. See RIGHTS_INTAKE_ACCEPTANCE.md. YTM-003 accepted for fixture-only development; production NO-GO. Next verify 004B implementation state.
+
+
+## 2026-12-25 — YTM-004B qualification checkpoint
+- Draft PR #1 isolates fixture-only transcription changes from main.
+- Hosted run 51846850824: 186 tests per Python 3.11–3.14 lane, all passed; CI merge revision 81d827bcc7eaf293cc1d344ffc773955e8474b56 compared with head 8d42a719657ae9e64bee7ea2ecd9a998b65faf3d, zero file differences.
+- Hosted run 51847269711: 190 tests and 24 required transcription tests per lane, all passed; static policy, package, isolated installation, pip check and offline CLI passed. Head 04df7432c313007e059c5cdf9fc324bff9f6e935; CI merge revision 033f9f0f69f4e58e35d248c7a1227caaed3e7bec, zero file differences. Reported source digest b2bb2dc0dc6c74b5e845b1b3fbdd2f8582f65543b2152cfd66cddb1268fd653e identical across lanes. Job logs inspected; artifact metadata verified, independent ZIP byte hashing outstanding.
+- Subsequent numerical parsing hardening and two mandatory boundary tests raise expected baseline to 192 tests, including 26 named transcription tests. Code revision 0027491ff82effa94dc307e7871e6541061cac00; run 51847546028 in progress at checkpoint. No pass claim for this revision yet.
+- Final contract review, evidence integrity and acceptance remain open. No real ASR, media, paid calls, publishing or main merge. Production NO-GO.
