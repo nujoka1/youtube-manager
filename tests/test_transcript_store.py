@@ -307,37 +307,46 @@ class TranscriptStoreTests(unittest.TestCase):
     def test_read_commit_failure_withholds_bytes(self):
         from contextlib import contextmanager
         self.assertTrue(self.register().accepted)
+        calls = 0
         @contextmanager
         def fail_commit(conn, *, write):
+            nonlocal calls
+            calls += 1
             with db._transaction(conn, write=write):
                 yield
-                raise sqlite3.OperationalError("injected pre-commit failure")
+                if calls == 2:
+                    raise sqlite3.OperationalError("injected pre-commit failure")
         with patch.object(store, "_transaction", fail_commit):
             result = self.read()
         self.assertFalse(result.accepted)
         self.assertFalse(result.audit_persisted)
         self.assertEqual(result.reason, "persistence_failure")
         self.assertEqual(self.query("SELECT operation FROM fixture_transcript_event"), [("register",)])
-        self.assertTrue(self.read().accepted)
+        self.assertFalse(self.read().accepted)
+        self.assertEqual(self.query("SELECT count(*) FROM clock_intent"), [(1,)])
 
     def test_process_termination_registration(self):
         import multiprocessing
         import os
         from contextlib import contextmanager
         ctx = multiprocessing.get_context("fork")
-        for phase in ("before", "after"):
+        for phase in ("after", "before"):
             with self.subTest(phase=phase):
                 request = replace(self.request, model_id="fixture-model-" + phase)
                 payload = self.payload(request)
                 def child():
                     original = store._transaction
+                    calls = 0
                     @contextmanager
                     def terminate(conn, *, write):
+                        nonlocal calls
+                        calls += 1
                         with original(conn, write=write):
                             yield
-                            if phase == "before":
+                            if calls == 2 and phase == "before":
                                 os._exit(71)
-                        os._exit(72)
+                        if calls == 2:
+                            os._exit(72)
                     with patch.object(store, "_transaction", terminate):
                         self.register(request, payload)
                     os._exit(73)
@@ -357,12 +366,13 @@ class TranscriptStoreTests(unittest.TestCase):
                         process.join(5)
                     process.close()
                 if phase == "before":
-                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(0,)])
-                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript_event"), [(0,)])
-                    self.assertEqual(self.register(request, payload).reason, "registered")
-                else:
-                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(2,)])
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
                     self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript_event"), [(2,)])
+                    self.assertEqual(self.query("SELECT count(*) FROM clock_intent"), [(1,)])
+                    self.assertFalse(self.register(request, payload).accepted)
+                else:
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
+                    self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript_event"), [(1,)])
                     self.assertEqual(self.register(request, payload).reason, "replayed")
                 self.assertEqual(self.query("PRAGMA integrity_check"), [("ok",)])
                 self.assertEqual(self.query("PRAGMA foreign_key_check"), [])
@@ -399,15 +409,18 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(1,)])
 
     def test_full_transaction_failure_loses_clock_observation(self):
-        # Document the current boundary: the fixture operation fails closed,
-        # but a rolled-back transaction cannot persist its clock observation.
+        # A failed decision leaves its separately committed intent pending.
         from contextlib import contextmanager
         before = self.query("SELECT high_water_ms FROM rights_clock WHERE id=1")
+        calls = 0
         @contextmanager
         def fail_commit(conn, *, write):
+            nonlocal calls
+            calls += 1
             with db._transaction(conn, write=write):
                 yield
-                raise sqlite3.OperationalError("injected full transaction failure")
+                if calls == 2:
+                    raise sqlite3.OperationalError("injected full transaction failure")
         with patch.object(store, "_transaction", fail_commit):
             result = store.register_fixture_transcript(self.path, self.root, self.request,
                 self.payload(), self.limits, clock=lambda: 1900, evidence=self.evidence)
@@ -417,7 +430,7 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(result.reason, "persistence_failure")
         self.assertEqual(self.query("SELECT count(*) FROM fixture_transcript"), [(0,)])
         self.assertEqual(self.query("SELECT high_water_ms FROM rights_clock WHERE id=1"), before)
-        # A later fixture request using the older clock remains eligible. This
-        # exposes the operational limitation; it is not production approval.
-        self.assertTrue(self.register().accepted)
+        # Earlier clock observations must remain blocked after rollback.
+        self.assertFalse(self.register().accepted)
+        self.assertEqual(self.query("SELECT count(*) FROM clock_intent"), [(1,)])
 
