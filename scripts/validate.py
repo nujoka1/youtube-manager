@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 239
+MIN_TESTS = 242
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -212,6 +212,9 @@ def check_required_transcript_schema_tests(output: str) -> int:
         "test_bound_row_immutable",
         "test_stop_blocks_bound_insert",
         "test_audit_immutable",
+        "test_accepted_audit_operation_binding",
+        "test_accepted_audit_wrong_admission_rejected",
+        "test_missing_audit_binding_guard_rejected",
     }
     passed = set(re.findall(
         r"^(test_\w+) \(test_transcript_schema\.TranscriptSchemaTests\.\1\) \.\.\. ok$",
