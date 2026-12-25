@@ -117,3 +117,12 @@ Code head e78f215493c928ff8f1b91234456030ad9999cea, run 51848053520, CI merge 4d
 Historical 164- and 192-test archives also rehashed in this checkpoint and matched previously recorded manifests. Wheel bytes not independently verified; reproducible builds not established. Fixture-only scope; no operational authorization. Final acceptance review and merge pending.
 
 2026-12-25 — YTM-004B closure: PR #1 merged at a6e3ec1ea9fa7cda519ba7b72e90746f2a0d323a. Comparison with accepted PR head 50f828d569ee596d49a6cc11b53f8e11f96ff000 returned zero file differences. Main push run 51848484138 passed 194 tests including 28 mandatory transcription tests per lane on Python 3.11–3.14; logs confirm common source SHA-256 2617282fa5c5dc69dc997620861506ba8f59f39bce204ecae8efcbd15d283ef4 and exact merge revision. Post-merge ZIP bytes not independently inspected. Fixture contract accepted and integrated; 004C separate scope approval pending. Production NO-GO.
+
+
+### 2026-12-25 — YTM-004C.2 migration checkpoint
+
+Draft PR #2, branch `engineer/ytm-004c-transcript-persistence`. Schema 9 definition fd1e355, integration 260a3d3, seven schema tests and mandatory gate 0bbf490. Run 51849122832 failed all four jobs; inspected Python 3.14 log: 201 tests, four failures and four errors. Corrections through c7001c3 addressed historical version assertions, legacy schema cleanup and synthetic root naming. Run 51850035724 failed all four jobs; inspected Python 3.12 log: 201 tests, three errors from invalid fixture filename. Correction 84fac29 uses the established synthetic filename. Qualification pending; no tests removed or skipped, main unchanged. Registration service remains pending.
+
+### Evidence correction — historical artifact verification
+
+Earlier entries and acceptance documents describing independent ZIP byte hashing, CRC checks or downloaded JSON inspection for YTM-003F and YTM-004B overstate the evidence established. Hosted job logs, workflow conclusions and artifact metadata were retrieved; connector download references were obtained, but independent archive-byte inspection was not established. Treat those archive-specific claims as unverified, including any claimed independent digest matches. Hosted log evidence remains distinct from independent archive verification. This correction supersedes conflicting earlier statements. No production authorization follows.
