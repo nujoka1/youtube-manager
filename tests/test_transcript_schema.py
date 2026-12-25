@@ -161,3 +161,40 @@ class TranscriptSchemaTests(unittest.TestCase):
                     conn.execute(sql)
             self.assertEqual(conn.execute("SELECT reason_code FROM fixture_transcript_event").fetchall(), [("registered",)])
 
+
+    def test_accepted_audit_operation_binding(self):
+        row = self.bound_row()
+        with db._connection(self.path, mode="rw") as conn:
+            self.insert_row(conn, row)
+            sql = """INSERT INTO fixture_transcript_event
+                (request_key,admission_job_id,operation,outcome,reason_code)
+                VALUES(?,?,?,'accepted',?)"""
+            for operation, reason in (("read","registered"), ("read","replayed"),
+                                      ("register","verified")):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(sql, (*row[:2], operation, reason))
+            for operation, reason in (("register","registered"), ("register","replayed"),
+                                      ("read","verified")):
+                conn.execute(sql, (*row[:2], operation, reason))
+            self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript_event").fetchone(), (3,))
+
+    def test_accepted_audit_wrong_admission_rejected(self):
+        row = self.bound_row()
+        from youtube_manager.admission import AdmissionRequest, admit_fixture
+        from youtube_manager.intake import Limits
+        from youtube_manager.rights import FixtureClaim, fixture_evidence
+        from youtube_manager.rights_schema import TRANSCRIBE
+        with db._connection(self.path, mode="rw") as conn:
+            self.insert_row(conn, row)
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid fixture transcript audit binding"):
+                conn.execute("""INSERT INTO fixture_transcript_event
+                    (request_key,admission_job_id,operation,outcome,reason_code)
+                    VALUES(?,?,'register','accepted','registered')""", (row[0], row[1]+1))
+            self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript_event").fetchone(), (0,))
+
+    def test_missing_audit_binding_guard_rejected(self):
+        db.initialize(self.path)
+        with db._connection(self.path, mode="rw") as conn:
+            conn.execute("DROP TRIGGER fixture_transcript_event_binding_guard")
+        with self.assertRaises(db.DatabaseError):
+            db.read_state(self.path)
