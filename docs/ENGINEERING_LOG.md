@@ -115,3 +115,5 @@ Code head e78f215493c928ff8f1b91234456030ad9999cea, run 51848053520, CI merge 4d
 - 3.13: 17872212768 / b88966f452273091bd4a852a97d63a47afd5303b10681b9857d4cebf1e1e88ce
 - 3.14: 17872950869 / aaf15b9c6008ee3fa5fc7b2afa83c428c3e7c3f21eca541dd375e3576e4b75a8
 Historical 164- and 192-test archives also rehashed in this checkpoint and matched previously recorded manifests. Wheel bytes not independently verified; reproducible builds not established. Fixture-only scope; no operational authorization. Final acceptance review and merge pending.
+
+2026-12-25 — YTM-004B closure: PR #1 merged at a6e3ec1ea9fa7cda519ba7b72e90746f2a0d323a. Comparison with accepted PR head 50f828d569ee596d49a6cc11b53f8e11f96ff000 returned zero file differences. Main push run 51848484138 passed 194 tests including 28 mandatory transcription tests per lane on Python 3.11–3.14; logs confirm common source SHA-256 2617282fa5c5dc69dc997620861506ba8f59f39bce204ecae8efcbd15d283ef4 and exact merge revision. Post-merge ZIP bytes not independently inspected. Fixture contract accepted and integrated; 004C separate scope approval pending. Production NO-GO.
