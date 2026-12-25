@@ -71,6 +71,29 @@ class ValidationGateTests(unittest.TestCase):
             with self.subTest(output=output), self.assertRaises(GATE.ValidationFailure):
                 GATE.parse_test_summary(output)
 
+    def test_required_store_gate_rejects_each_missing_or_skipped_test(self):
+        names = sorted(GATE.REQUIRED_TRANSCRIPT_STORE_TESTS)
+        lines = [f"{name} (test_transcript_store.TranscriptStoreTests.{name}) ... ok"
+                 for name in names]
+        self.assertEqual(GATE.check_required_transcript_store_tests("\n".join(lines)), len(names))
+        for index, name in enumerate(names):
+            for replacement in ("", lines[index].replace("... ok", "... skipped")):
+                with self.subTest(name=name, replacement=replacement), self.assertRaises(GATE.ValidationFailure):
+                    GATE.check_required_transcript_store_tests("\n".join(lines[:index] + [replacement] + lines[index+1:]))
+
+    def test_required_schema_gate_rejects_each_missing_or_failed_test(self):
+        names = ("test_upgrade_preserves_stop_and_history", "test_upgrade_rolls_back",
+                 "test_populated_v8_upgrade_preserves_all_existing_rows", "test_missing_trigger_rejected",
+                 "test_unbound_insert_rejected", "test_bound_row_immutable",
+                 "test_stop_blocks_bound_insert", "test_audit_immutable")
+        lines = [f"{name} (test_transcript_schema.TranscriptSchemaTests.{name}) ... ok" for name in names]
+        self.assertEqual(GATE.check_required_transcript_schema_tests("\n".join(lines)), len(names))
+        for index, name in enumerate(names):
+            for replacement in ("", lines[index].replace("... ok", "... FAIL")):
+                with self.subTest(name=name, replacement=replacement), self.assertRaises(GATE.ValidationFailure):
+                    GATE.check_required_transcript_schema_tests("\n".join(lines[:index] + [replacement] + lines[index+1:]))
+
 
 if __name__ == "__main__":
     unittest.main()
+
