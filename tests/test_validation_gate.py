@@ -43,6 +43,24 @@ class ValidationGateTests(unittest.TestCase):
         self.assertTrue(issues)
         self.assertNotIn(marker, " ".join(issues))
 
+    def test_required_transcription_names_pass(self):
+        output = "\n".join(
+            f"{name} (test_transcription.TranscriptionTests.{name}) ... ok"
+            for name in sorted(GATE.REQUIRED_TRANSCRIPTION_TESTS))
+        self.assertEqual(GATE.check_required_transcription_tests(output),
+                         len(GATE.REQUIRED_TRANSCRIPTION_TESTS))
+
+    def test_required_transcription_names_fail_closed(self):
+        names = sorted(GATE.REQUIRED_TRANSCRIPTION_TESTS)
+        lines = [f"{name} (test_transcription.TranscriptionTests.{name}) ... ok"
+                 for name in names]
+        for replacement in ("", lines[0].replace("... ok", "... skipped"),
+                            lines[0].replace("test_transcription.", "other_module."),
+                            lines[0].replace("... ok", "... FAIL")):
+            with self.subTest(replacement=replacement):
+                with self.assertRaises(GATE.ValidationFailure):
+                    GATE.check_required_transcription_tests("\n".join([replacement]+lines[1:]))
+
     def test_test_count_and_skip_regression_are_denied(self):
         digits = GATE.MIN_TESTS
         valid = f"Ran {digits} tests in 0.5s\n\nOK\n"
