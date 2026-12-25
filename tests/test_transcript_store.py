@@ -281,6 +281,11 @@ class TranscriptStoreTests(unittest.TestCase):
                         self.register(request, payload)
                     os._exit(73)
                 process = ctx.Process(target=child)
+                # Flush inherited unittest streams before fork to prevent duplicate
+                # verbose test prefixes from child-process stream handling.
+                import sys
+                sys.stdout.flush()
+                sys.stderr.flush()
                 process.start()
                 try:
                     process.join(15)
