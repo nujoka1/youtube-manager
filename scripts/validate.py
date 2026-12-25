@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 230
+MIN_TESTS = 233
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -165,7 +165,17 @@ def test_gate() -> dict:
     summary["required_transcription_tests"] = check_required_transcription_tests(output)
     summary["required_transcript_schema_tests"] = check_required_transcript_schema_tests(output)
     summary["required_transcript_store_tests"] = check_required_transcript_store_tests(output)
+    summary["required_clock_guard_tests"] = check_required_clock_guard_tests(output)
     return summary
+
+
+def check_required_clock_guard_tests(output):
+    required = {"test_success_clears_intent", "test_first_commit_failure_never_enters_decision",
+                "test_failed_decision_blocks_reopen"}
+    passed = set(re.findall(r"^(test_\w+) \(test_clock_guard\.ClockGuardTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not required <= passed:
+        raise ValidationFailure("required clock guard tests missing or unsuccessful")
+    return len(required)
 
 
 def check_required_transcription_tests(output: str) -> int:
