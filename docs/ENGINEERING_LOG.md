@@ -107,3 +107,11 @@ Final contract conformance and independent ZIP verification remain open; no merg
 
 ### Independent artifact verification — 2026-12-25
 Downloaded all four original ZIP archives for run 51847546028. Independently computed SHA-256 over each archive and matched all four digests in the preceding manifest. ZIP CRC checks passed; each archive contained exactly validation-report.json. Parsed reports confirmed full_offline PASS, 192 tests and 26 mandatory transcription tests per lane, common source digest and CI merge revision as recorded above. Regression durations for 3.11/3.12/3.13/3.14: 7.169/7.538/6.675/5.753 seconds. Artifact byte verification PASS for this run. Wheel binaries were not independently downloaded; wheel digests differ across some lanes and reproducible builds are not established. Final contract conformance and merge remain pending.
+
+### Final action/timeline qualification — 2026-12-25
+Code head e78f215493c928ff8f1b91234456030ad9999cea, run 51848053520, CI merge 4d3ab7a91a9846d1ea4fe064fe3c32503100c4a6 (zero file differences). All four Python 3.11–3.14 lanes passed 194 tests including 28 mandatory transcription tests (776 executions). Source SHA-256 2617282fa5c5dc69dc997620861506ba8f59f39bce204ecae8efcbd15d283ef4. Downloaded ZIP bytes independently hashed and matched GitHub metadata; CRC checks passed and each contained exactly validation-report.json. Parsed reports confirm full_offline PASS, source and revision above, static policy, packaging, clean installation, pip check and CLI smoke PASS.
+- 3.11: 17872713293 / 8f131fa1b83ea9c0a27fa844f0b5123b4013a1f36753cdbc389b137fbd3cacb8
+- 3.12: 17873036035 / c684b9694548ddc48e0017acb9bdecf0e688d2367f4534213f2a7b80c2aa7085
+- 3.13: 17872212768 / b88966f452273091bd4a852a97d63a47afd5303b10681b9857d4cebf1e1e88ce
+- 3.14: 17872950869 / aaf15b9c6008ee3fa5fc7b2afa83c428c3e7c3f21eca541dd375e3576e4b75a8
+Historical 164- and 192-test archives also rehashed in this checkpoint and matched previously recorded manifests. Wheel bytes not independently verified; reproducible builds not established. Fixture-only scope; no operational authorization. Final acceptance review and merge pending.
