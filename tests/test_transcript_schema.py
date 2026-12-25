@@ -98,7 +98,7 @@ class TranscriptSchemaTests(unittest.TestCase):
                     VALUES(?,?,?,?,?,?,?)""", ("a"*64, 1, b"{}", b"{}", "b"*64, 2, 1))
             self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript").fetchone(), (0,))
 
-    def bound_row(self):
+    def bound_row(self, suffix=""):
         from youtube_manager.admission import AdmissionRequest, admit_fixture, register_fixture_recording
         from youtube_manager.intake import Completion, Limits, ingest_fixture, initialize_fixture_root
         from youtube_manager.rights import FixtureClaim, append_fixture_revision, fixture_evidence
@@ -106,15 +106,16 @@ class TranscriptSchemaTests(unittest.TestCase):
         from youtube_manager.synthetic_worker import initialize_synthetic
         import hashlib
 
-        initialize_synthetic(self.path)
-        root = self.path.parent / "synthetic-root"
+        if not suffix:
+            initialize_synthetic(self.path)
+        root = self.path.parent / ("synthetic-root" + suffix)
         initialize_fixture_root(root)
         data = b"synthetic source"
         (root / "ready" / "synthetic-test.mp4").write_bytes(data)
         limits = Limits(100000, 0)
         source = ingest_fixture(root, Completion("synthetic-test.mp4", len(data), hashlib.sha256(data).hexdigest()), limits)
         rec = register_fixture_recording(self.path, root, source, limits,
-            registration_key="synthetic:rec", provenance_ref="fixture:prov",
+            registration_key="synthetic:rec" + suffix, provenance_ref="fixture:prov",
             actor_ref="actor", correlation_id="corr")
         claim = FixtureClaim(rec, 1, 1, "grant", "fixture:evidence", "reviewer", "actor", "corr",
                              1000, 2000, TRANSCRIBE, None, 1)
@@ -180,16 +181,14 @@ class TranscriptSchemaTests(unittest.TestCase):
 
     def test_accepted_audit_wrong_admission_rejected(self):
         row = self.bound_row()
-        from youtube_manager.admission import AdmissionRequest, admit_fixture
-        from youtube_manager.intake import Limits
-        from youtube_manager.rights import FixtureClaim, fixture_evidence
-        from youtube_manager.rights_schema import TRANSCRIBE
+        other = self.bound_row("-other")
+        self.assertNotEqual(row[1], other[1])
         with db._connection(self.path, mode="rw") as conn:
             self.insert_row(conn, row)
             with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid fixture transcript audit binding"):
                 conn.execute("""INSERT INTO fixture_transcript_event
                     (request_key,admission_job_id,operation,outcome,reason_code)
-                    VALUES(?,?,'register','accepted','registered')""", (row[0], row[1]+1))
+                    VALUES(?,?,'register','accepted','registered')""", (row[0], other[1]))
             self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript_event").fetchone(), (0,))
 
     def test_missing_audit_binding_guard_rejected(self):
