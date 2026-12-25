@@ -171,3 +171,6 @@ Run 51863958470: all four completed logs inspected, 230 tests per lane (920 exec
 
 ### Runtime clock guard checkpoint
 Shared intent primitive 1f171fa integrated into rights, admission and transcript decisions through a5981d0. Admission crash regression corrected in 6650013; run 51864343448 completed successfully in all four Python lanes. Cross-entry-point pending denial test d7f08fa and mandatory gate d98bc56 require 234 tests per lane; newer revision not yet qualified. Concurrent mixed API contention, storage lineage and trusted time remain open. Issue #3 remains open; fixture-only authority.
+
+### Cross-entry-point clock guard PASS
+Run 51864443798: four completed successful lanes, inspected logs 234 tests each (936 executions), 28 contract + 8 schema + 24 store + 3 guard mandatory. Shared source SHA256 7ab4ca8baf35b1ce71224381a99aa11b9642acbe7a6f877eb0c3093332213a94; CI revision 924d0e5fc378f8320a2733162707a17d21615a6e. Pending intent blocks all five fixture decision paths without sampling clock. Mixed API contention, restoration lineage, operator recovery and trusted-time limitations remain open. No operational authority.
