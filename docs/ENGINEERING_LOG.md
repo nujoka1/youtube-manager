@@ -180,3 +180,6 @@ Run 51864713677: four successful lanes, inspected logs 236 tests each (944 execu
 
 ### Consistent backup restoration PASS
 Run 51864869496: all four completed successful lanes, inspected logs 237 tests each (948 executions), 28 contract + 8 schema + 25 store + 5 guard mandatory. Source SHA256 4cea6c5d3353a888d01959e6bb3431d16313b1cb910f309458f3f3f10180a860; CI revision af3ed8bf4abbd1d56a83185a218e6ab8b29618f0. Backup containing pending intent remains denied after restore. Stale backup predating intent is not protected; external lineage checkpoint requirement documented in be202d1. Operational release remains blocked. Next: final fixture acceptance review and integration.
+
+### Final schema hardening — validation pending
+5230579 adds BEFORE INSERT guard against pending intent replacement; 3b1b635 adds replacement and missing-trigger regressions; f5e031d requires 239 tests and all five clock schema regressions (71 mandatory total). Run 51865143575 observed in progress across four lanes. Schema 10 remains unreleased; earlier draft databases missing the guard are not qualified. No merge or operational recovery authorized. Next verify hosted logs, review final diff and prepare integration.
