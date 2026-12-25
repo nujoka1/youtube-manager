@@ -30,7 +30,7 @@ class TranscriptSchemaTests(unittest.TestCase):
         self.assertTrue(db.initialize(self.path).emergency_stop)
         self.assertTrue(db.initialize(self.path).emergency_stop)
         with db._connection(self.path, mode="ro") as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (9,))
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (10,))
             self.assertEqual(conn.execute("SELECT action FROM governance_event ORDER BY id").fetchall(),
                              [("INITIALIZED",), ("EMERGENCY_STOP",)])
             self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript").fetchone(), (0,))
@@ -52,6 +52,7 @@ class TranscriptSchemaTests(unittest.TestCase):
         self.bound_row()
         db.emergency_stop(self.path)
         with db._connection(self.path, mode="rw") as conn, db._transaction(conn, write=True):
+            conn.execute("DROP TABLE clock_intent")
             conn.execute("DROP TABLE fixture_transcript_event")
             conn.execute("DROP TABLE fixture_transcript")
             conn.execute("PRAGMA user_version=8")
@@ -75,7 +76,7 @@ class TranscriptSchemaTests(unittest.TestCase):
 
         self.assertTrue(db.initialize(self.path).emergency_stop)
         with db._connection(self.path, mode="ro") as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (9,))
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (10,))
             self.assertEqual(before, {table: conn.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall()
                                       for table in tables})
             self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])

@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 227
+MIN_TESTS = 230
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
