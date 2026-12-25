@@ -59,7 +59,7 @@ class RightsSchemaTests(unittest.TestCase):
         state = db.initialize(self.path)
         self.assertEqual(state.mode.value, "OFF")
         with self.connect() as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (8,))
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (9,))
             for table in ("source_blob", "recording", "rights_revision", "intake_event", "rights_event"):
                 self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone(), (0,))
             self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
