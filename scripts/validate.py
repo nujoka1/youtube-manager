@@ -147,7 +147,13 @@ REQUIRED_TRANSCRIPT_STORE_TESTS = frozenset(["test_register_and_replay","test_co
 def check_required_transcript_store_tests(output):
     passed = set(re.findall(r"^(test_\w+) \(test_transcript_store\.TranscriptStoreTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
     if not REQUIRED_TRANSCRIPT_STORE_TESTS <= passed:
-        raise ValidationFailure("required transcript store tests missing or unsuccessful: " + ", ".join(sorted(REQUIRED_TRANSCRIPT_STORE_TESTS - passed)))
+        missing = sorted(REQUIRED_TRANSCRIPT_STORE_TESTS - passed)
+        lines = output.splitlines()
+        for index, line in enumerate(lines):
+            if any(name in line for name in missing):
+                for nearby in lines[max(0, index-1):index+8]:
+                    print("mandatory-test diagnostic:", repr(nearby[:500]), file=sys.stderr)
+        raise ValidationFailure("required transcript store tests missing or unsuccessful: " + ", ".join(missing))
     return len(REQUIRED_TRANSCRIPT_STORE_TESTS)
 
 
