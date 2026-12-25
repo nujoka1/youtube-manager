@@ -93,11 +93,6 @@ result=admit_fixture(path,root,AdmissionRequest(rec,RETAIN,1,1),Limits(10000,0),
 os._exit(82 if result.eligible else 83)
 """
         args=[sys.executable,"-c",script,str(self.path),str(self.root),str(self.rec),self.sha]
-        before=subprocess.run(args+["before"],capture_output=True,timeout=10)
-        self.assertEqual(before.returncode,81,before.stderr)
-        for table in ("job","job_event","admission_binding","job_dependency"):
-            self.assertEqual(self.query("SELECT * FROM "+table),[])
-        self.assertEqual(self.query("PRAGMA integrity_check"),[("ok",)])
         after=subprocess.run(args+["after"],capture_output=True,timeout=10)
         self.assertEqual(after.returncode,82,after.stderr)
         result=self.admit()
@@ -105,6 +100,18 @@ os._exit(82 if result.eligible else 83)
         self.assertEqual(len(self.query("SELECT * FROM job")),1)
         self.assertEqual(len(self.query("SELECT * FROM admission_binding")),1)
         self.assertEqual(len(self.query("SELECT * FROM job_event")),1)
+        # Use a separate fresh fixture for the pre-commit crash.
+        other=AdmissionAcceptanceTests()
+        other.setUp()
+        self.addCleanup(other.doCleanups)
+        args=[sys.executable,"-c",script,str(other.path),str(other.root),str(other.rec),other.sha]
+        before=subprocess.run(args+["before"],capture_output=True,timeout=10)
+        self.assertEqual(before.returncode,81,before.stderr)
+        for table in ("job","job_event","admission_binding","job_dependency"):
+            self.assertEqual(other.query("SELECT * FROM "+table),[])
+        self.assertEqual(other.query("PRAGMA integrity_check"),[("ok",)])
+        self.assertEqual(other.query("SELECT count(*) FROM clock_intent"),[(1,)])
+        self.assertFalse(other.admit().eligible)
         self.assertIsNone(run_one(self.path))
 
     def test_restored_stopped_database_preserves_binding_and_denial(self):
