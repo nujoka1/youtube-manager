@@ -108,9 +108,10 @@ class TranscriptSchemaTests(unittest.TestCase):
 
         if not suffix:
             initialize_synthetic(self.path)
-        root = self.path.parent / ("synthetic-root" + suffix)
-        initialize_fixture_root(root)
-        data = b"synthetic source"
+        root = self.path.parent / "synthetic-root"
+        if not suffix:
+            initialize_fixture_root(root)
+        data = b"synthetic source" + suffix.encode()
         (root / "ready" / "synthetic-test.mp4").write_bytes(data)
         limits = Limits(100000, 0)
         source = ingest_fixture(root, Completion("synthetic-test.mp4", len(data), hashlib.sha256(data).hexdigest()), limits)
