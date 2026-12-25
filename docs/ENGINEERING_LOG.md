@@ -183,3 +183,6 @@ Run 51864869496: all four completed successful lanes, inspected logs 237 tests e
 
 ### Final schema hardening — validation pending
 5230579 adds BEFORE INSERT guard against pending intent replacement; 3b1b635 adds replacement and missing-trigger regressions; f5e031d requires 239 tests and all five clock schema regressions (71 mandatory total). Run 51865143575 observed in progress across four lanes. Schema 10 remains unreleased; earlier draft databases missing the guard are not qualified. No merge or operational recovery authorized. Next verify hosted logs, review final diff and prepare integration.
+
+### Final schema hardening PASS
+Run 51865143575: inspected four completed successful jobs, 239 tests each (956 executions), 28 contract + 8 transcript schema + 25 store + 5 clock guard + 5 clock schema mandatory. Source SHA256 584b696c6a98f4e2d2140319a7f4ef12d1fa8435e17793b4fcad9dba43d448f3; CI revision 329e674850f7333aa75cdbda6525c0ad61acae5d. Replacement denial and missing trigger regressions passed. Final branch review and merge pending; no operational authorization.
