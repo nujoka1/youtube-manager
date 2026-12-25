@@ -13,3 +13,8 @@ Prefer bounded inline canonical payload in SQLite for this fixture stage (2 MiB 
 5. Run full offline matrix and record exact evidence, review and merge.
 
 No production authorization. Design proposal only; no runtime changes in this checkpoint.
+
+## Transaction review — 2026-12-25
+Reviewed database.py, admission_schema.py and admission.py on main. Preserve lock order `_locked(root)` then `_connection(mode='rw')` then `_transaction(write=True)`; BEGIN IMMEDIATE, foreign keys, recursive triggers, synchronous FULL. Do not call public recheck_fixture_admission followed by a separate write: this introduces a TOCTOU window. Extract/reuse connection-scoped binding verification and `_decide`; retain outer clock observation and isolate recoverable transcript/audit writes in a savepoint. No successful return on outer commit failure. Exact action 2 and NULL destination required, plus exact recording/source/size/revisions and inert queued admission identity. Do not change worker allowlist.
+
+Schema 9 proposal: immutable transcript table keyed by request digest, foreign key to admission_binding(job_id), bounded canonical request and result BLOBs, content digest and size checks, synthetic-only marker; insert guard for exact local transcription admission and queued job. Immutable append-only event table with fixed reason codes, no transcript text. SQL checks cannot prove SHA-256 or current rights; application must recompute and revalidate. Avoid INSERT OR REPLACE; test recursive-trigger protection. Existing schema verifier checks required objects but permits extra objects; do not claim exact schema equality or hostile database protection. Test migration from v8, rollback, schema drift and existing stop/rights preservation. No runtime changes yet.
