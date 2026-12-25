@@ -147,7 +147,7 @@ REQUIRED_TRANSCRIPT_STORE_TESTS = frozenset(["test_register_and_replay","test_co
 def check_required_transcript_store_tests(output):
     passed = set(re.findall(r"^(test_\w+) \(test_transcript_store\.TranscriptStoreTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
     if not REQUIRED_TRANSCRIPT_STORE_TESTS <= passed:
-        raise ValidationFailure("required transcript store tests missing or unsuccessful")
+        raise ValidationFailure("required transcript store tests missing or unsuccessful: " + ", ".join(sorted(REQUIRED_TRANSCRIPT_STORE_TESTS - passed)))
     return len(REQUIRED_TRANSCRIPT_STORE_TESTS)
 
 
