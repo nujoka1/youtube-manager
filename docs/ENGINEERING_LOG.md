@@ -174,3 +174,6 @@ Shared intent primitive 1f171fa integrated into rights, admission and transcript
 
 ### Cross-entry-point clock guard PASS
 Run 51864443798: four completed successful lanes, inspected logs 234 tests each (936 executions), 28 contract + 8 schema + 24 store + 3 guard mandatory. Shared source SHA256 7ab4ca8baf35b1ce71224381a99aa11b9642acbe7a6f877eb0c3093332213a94; CI revision 924d0e5fc378f8320a2733162707a17d21615a6e. Pending intent blocks all five fixture decision paths without sampling clock. Mixed API contention, restoration lineage, operator recovery and trusted-time limitations remain open. No operational authority.
+
+### Clock contention qualification PASS
+Run 51864713677: four successful lanes, inspected logs 236 tests each (944 executions), 28 contract + 8 schema + 25 store + 4 guard mandatory. Source SHA256 190f8d03fa8525b9f807924a4555def1753b9c52c36a1c7d19ac55ded9e0bbb8; CI revision 1ccec72a946460c28e3bd56a9ea64ba6972783e1. Deterministic competing connection and mixed rights/transcript contention passed. Recovery policy proposed in b844552; no recovery implementation or operational authority. Sustained workload, stale backup lineage, trusted time and power-loss qualification remain open.
