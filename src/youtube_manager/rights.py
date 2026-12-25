@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+from .clock_guard import clock_transaction
 from .database import DatabaseError, _connection, _load_state, _transaction
 from .rights_schema import ALL_ACTIONS, CHANNEL_ACTIONS
 from .synthetic_worker import _harness_id
@@ -246,7 +247,7 @@ def evaluate(path: Path, *, recording_id: int, requested_actions: int,
                           expected_policy_revision, destination_channel_id):
         return RightsVerdict(False, "invalid_request")
     try:
-        with _connection(path, mode="rw") as conn, _transaction(conn, write=True):
+        with _connection(path, mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
             return _evaluate_locked(conn, recording_id=recording_id, requested_actions=requested_actions,
                 expected_rights_revision=expected_rights_revision, expected_policy_revision=expected_policy_revision,
                 destination_channel_id=destination_channel_id, clock=clock, evidence=evidence)

@@ -117,3 +117,78 @@ Code head e78f215493c928ff8f1b91234456030ad9999cea, run 51848053520, CI merge 4d
 Historical 164- and 192-test archives also rehashed in this checkpoint and matched previously recorded manifests. Wheel bytes not independently verified; reproducible builds not established. Fixture-only scope; no operational authorization. Final acceptance review and merge pending.
 
 2026-12-25 — YTM-004B closure: PR #1 merged at a6e3ec1ea9fa7cda519ba7b72e90746f2a0d323a. Comparison with accepted PR head 50f828d569ee596d49a6cc11b53f8e11f96ff000 returned zero file differences. Main push run 51848484138 passed 194 tests including 28 mandatory transcription tests per lane on Python 3.11–3.14; logs confirm common source SHA-256 2617282fa5c5dc69dc997620861506ba8f59f39bce204ecae8efcbd15d283ef4 and exact merge revision. Post-merge ZIP bytes not independently inspected. Fixture contract accepted and integrated; 004C separate scope approval pending. Production NO-GO.
+
+
+### 2026-12-25 — YTM-004C.2 migration checkpoint
+
+Draft PR #2, branch `engineer/ytm-004c-transcript-persistence`. Schema 9 definition fd1e355, integration 260a3d3, seven schema tests and mandatory gate 0bbf490. Run 51849122832 failed all four jobs; inspected Python 3.14 log: 201 tests, four failures and four errors. Corrections through c7001c3 addressed historical version assertions, legacy schema cleanup and synthetic root naming. Run 51850035724 failed all four jobs; inspected Python 3.12 log: 201 tests, three errors from invalid fixture filename. Correction 84fac29 uses the established synthetic filename. Qualification pending; no tests removed or skipped, main unchanged. Registration service remains pending.
+
+### Evidence correction — historical artifact verification
+
+Earlier entries and acceptance documents describing independent ZIP byte hashing, CRC checks or downloaded JSON inspection for YTM-003F and YTM-004B overstate the evidence established. Hosted job logs, workflow conclusions and artifact metadata were retrieved; connector download references were obtained, but independent archive-byte inspection was not established. Treat those archive-specific claims as unverified, including any claimed independent digest matches. Hosted log evidence remains distinct from independent archive verification. This correction supersedes conflicting earlier statements. No production authorization follows.
+
+### 2026-12-25 — YTM-004C.2 hosted migration regression pass
+
+Run 51851311139, tested head 84fac297a3a296fd80e9add9740d9d61aff29fd8, CI revision b035bdabc14d1c696a5b54f56b468fe95c8e49a9. All four job logs inspected: Python 3.11 (160304577833), 3.12 (160304577987), 3.13 (160304577892), 3.14 (160304577507). Each reports 201 passed, 28 mandatory transcription tests, seven mandatory schema tests, clean installation, pip check and offline CLI smoke pass. Total 804 executions. Shared source SHA256 3499adee8832ae70ec9935982b07cb26c07220596871f8463e81507afd5d1ced. Compare tested head to CI revision: {"status":"ahead","files":[]}. Evidence is hosted logs, not independent ZIP verification. Migration regression checkpoint passed; gate self-tests and populated migration preservation remain follow-up coverage. PR #2 remains draft; no execution authority or production qualification.
+
+### 2026-12-25 — YTM-004C.3/.4 registration checkpoint
+
+9cc2349 extracts transaction-scoped admission revalidation; 3504ed4 adds fixture registration with canonical identity, exact binding, replay/conflict handling and savepoint audit rollback; fff508b adds seven integrated tests; c890572 raises minimum to 208 and requires seven named store tests (42 mandatory overall). Expected 832 matrix executions, not verified. Prior 201-test qualification does not cover these revisions. Pending: hosted regression, gate self-tests, verified retrieval, corruption classification, concurrent registration, clock/audit fault injection and process recovery. PR #2 remains draft; no real media or execution authority.
+
+### 2026-12-25 — YTM-004C registration hosted regression pass
+
+Run 51853328938: all four completed job logs inspected (3.11 160311049957, 3.12 160311050240, 3.13 160311050264, 3.14 160311050244). Each reports 208 passed, 28 mandatory contract, seven schema and seven registration tests; 832 executions overall. Tested head c890572f0e5894727faac843de3b791de216aa81; CI revision 1cf98c9d21d4f1b9985bc14ea87c8430a61e8242; compare {"status":"ahead","files":[]}. Shared source SHA256 e73d2908be542088670da869f3d3d7031f73446812cf4d47fe9a8d0cabb2d73b. Hosted log evidence only; independent ZIP verification pending. Registration baseline passed, not complete persistence qualification. Retrieval, corruption, concurrency, gate self-tests, clock and process recovery remain pending. PR #2 stays draft.
+
+### 2026-12-25 — YTM-004C.4 retrieval checkpoint
+
+ a849bde adds caller-bound verified retrieval, committed read audit and corruption classification; d53fed3 adds seven retrieval/verifier tests; 8b6ff01 requires all fourteen store tests, 49 mandatory named tests overall and minimum 215 per lane (860 expected executions). New revision not yet qualified. Direct row-verifier mutations are not end-to-end storage corruption tests. Pending hosted regression, gate self-tests, concurrent registration, clock and process recovery, populated migration preservation and final integration. No execution authority; PR #2 remains draft.
+
+### 2026-12-25 — YTM-004C retrieval hosted regression pass
+
+Run 51856366388: inspected all four completed job logs (3.11 160320855100, 3.12 160320855157, 3.13 160320854870, 3.14 160320855109). Each reports 215 passed, 28 mandatory contract, seven schema and fourteen store tests, result passed. Total 860 executions. Tested head 8b6ff01018d7ec2a3ee288f2079ff39483daa955; CI revision aab7ab90d8ec7bac8e56fbc505cc68ed2628f330; compare {"status":"ahead","files":[]}. Shared source SHA256 4e3ea3233b86b5040c7feff79693bc0122ee4d6d5629529aa623632d5ebe0a87. Hosted logs only; independent ZIP verification pending. Retrieval baseline passed; concurrency, end-to-end corruption, clock/process recovery, populated migration and gate self-tests remain pending. PR #2 remains draft.
+
+### 2026-12-25 — YTM-004C.4 recovery qualification checkpoint
+
+cf9a747 adds two synchronized thread concurrency tests; 19c39f2 adds stored digest corruption and pre-commit read failure; 4565716 adds Linux fork process exit before/after registration commit; befd484 adds two clock high-water audit failure tests; 7604d4d raises regression floor to 222 and requires 21 store tests (56 named overall, 888 expected matrix executions). New tests pending hosted qualification. Prior verified baseline 215 per lane. Cross-process contention, actual power loss, full transaction clock failure, populated migration and gate self-tests remain unqualified. No production authority.
+
+### 2026-12-25 — YTM-004C.4 recovery regression PASS
+
+Runs 45–48 failed mandatory store test recognition on Python 3.13/3.14 despite aggregate unittest success. 8d42a75 identified the missing process termination test; bcd789c stream flush did not resolve it; 468ee8a exposed an intervening SQLite unclosed-connection ResourceWarning. b8d8770 explicitly closes the legacy FK fault fixture connection. Run 49 (51859741950) completed successfully on all four Python lanes: 222 tests each, 28 contract + 7 schema + 21 store mandatory tests, 888 executions. Shared source SHA256 ed7d4aea250b3d8c0057b6a9f27c6639fd19555180380150e1e101bd8e44ce4e; CI revision 21a55258882e2fd6a2f483eb5f0f7578762c00d7. Logs verified, independent artifact ZIP bytes not verified. Connection leak correction is consistent with observed warning resolution, not proof of absence of other leaks. Remaining: populated migration, cross-process contention, gate self-tests, connection audit, final integration. No production authority.
+
+
+### 2026-12-26 — fixture migration and clock-failure boundary
+
+Populated synthetic v8 migration rollback and upgrade verified locally; hosted run 51862410394 passed. Separate-process identical/conflicting registrations and gate self-tests passed hosted runs 51862780639 and 51862874612, respectively. Tests cover bounded Linux fork contention, not all process schedules or power-loss cases. An injected complete transaction failure denies registration and rolls back its clock high-water update. A subsequent fixture request with an earlier time can be accepted; the failed transaction cannot preserve evidence of the newer observation. This is a critical blocker for relying on rollback detection in operational authorization; design and independently test durable fail-closed clock recovery before operational use. No execution or publication authority. The new boundary regression has local qualification only until its hosted run completes.
+
+### 2026-12-26 — clock recovery design checkpoint
+Run 51863069390: inspected all four job logs; 227 tests per lane, 28 contract + 8 schema + 23 store mandatory, 908 executions. Shared source SHA256 9aa6e413decd653ac6f4f572e861bcace3fdc697214bf19d4d73456fa71220db; CI revision 1fb0ee7f93d0c0bcf0df58be66498a29e3cd130c. Hosted logs only; archive bytes not independently verified. Issue #3 remains critical. Design commit 09f225575362ea70c20b8f8b6c2ed4f1b5344024 proposes committed pre-observation intent and cooperative serialization across all five clock-consuming APIs. Design only, no runtime remediation yet. No production authorization.
+
+### 2026-12-26 — schema 10 checkpoint
+Commit 2d367128 adds pending clock intent schema and three tests. Hosted run 51863565663 failed all four lanes; inspected Python 3.14 log reports 230 tests and six failures from obsolete schema-version assertions. Corrections through 5697aa8 update the six assertions to version 10 without removing tests. Run 51863958470 was in progress when checked; no pass claim. Runtime intent integration and crash qualification remain outstanding; issue #3 remains open.
+
+### Schema 10 hosted regression PASS
+Run 51863958470: all four completed logs inspected, 230 tests per lane (920 executions), 28 contract + 8 schema + 23 store mandatory. Shared source SHA256 12b5b3cdb69e2297c003e057a22e15b263ca73edfc17e362e93bd0a8d2320f87; CI revision 5e6e571c7a80ee9878169ab50bb59b027c850a97. Schema foundation only; runtime intent integration remains open. No independent ZIP inspection or operational authorization.
+
+### Runtime clock guard checkpoint
+Shared intent primitive 1f171fa integrated into rights, admission and transcript decisions through a5981d0. Admission crash regression corrected in 6650013; run 51864343448 completed successfully in all four Python lanes. Cross-entry-point pending denial test d7f08fa and mandatory gate d98bc56 require 234 tests per lane; newer revision not yet qualified. Concurrent mixed API contention, storage lineage and trusted time remain open. Issue #3 remains open; fixture-only authority.
+
+### Cross-entry-point clock guard PASS
+Run 51864443798: four completed successful lanes, inspected logs 234 tests each (936 executions), 28 contract + 8 schema + 24 store + 3 guard mandatory. Shared source SHA256 7ab4ca8baf35b1ce71224381a99aa11b9642acbe7a6f877eb0c3093332213a94; CI revision 924d0e5fc378f8320a2733162707a17d21615a6e. Pending intent blocks all five fixture decision paths without sampling clock. Mixed API contention, restoration lineage, operator recovery and trusted-time limitations remain open. No operational authority.
+
+### Clock contention qualification PASS
+Run 51864713677: four successful lanes, inspected logs 236 tests each (944 executions), 28 contract + 8 schema + 25 store + 4 guard mandatory. Source SHA256 190f8d03fa8525b9f807924a4555def1753b9c52c36a1c7d19ac55ded9e0bbb8; CI revision 1ccec72a946460c28e3bd56a9ea64ba6972783e1. Deterministic competing connection and mixed rights/transcript contention passed. Recovery policy proposed in b844552; no recovery implementation or operational authority. Sustained workload, stale backup lineage, trusted time and power-loss qualification remain open.
+
+### Consistent backup restoration PASS
+Run 51864869496: all four completed successful lanes, inspected logs 237 tests each (948 executions), 28 contract + 8 schema + 25 store + 5 guard mandatory. Source SHA256 4cea6c5d3353a888d01959e6bb3431d16313b1cb910f309458f3f3f10180a860; CI revision af3ed8bf4abbd1d56a83185a218e6ab8b29618f0. Backup containing pending intent remains denied after restore. Stale backup predating intent is not protected; external lineage checkpoint requirement documented in be202d1. Operational release remains blocked. Next: final fixture acceptance review and integration.
+
+### Final schema hardening — validation pending
+5230579 adds BEFORE INSERT guard against pending intent replacement; 3b1b635 adds replacement and missing-trigger regressions; f5e031d requires 239 tests and all five clock schema regressions (71 mandatory total). Run 51865143575 observed in progress across four lanes. Schema 10 remains unreleased; earlier draft databases missing the guard are not qualified. No merge or operational recovery authorized. Next verify hosted logs, review final diff and prepare integration.
+
+### Final schema hardening PASS
+Run 51865143575: inspected four completed successful jobs, 239 tests each (956 executions), 28 contract + 8 transcript schema + 25 store + 5 clock guard + 5 clock schema mandatory. Source SHA256 584b696c6a98f4e2d2140319a7f4ef12d1fa8435e17793b4fcad9dba43d448f3; CI revision 329e674850f7333aa75cdbda6525c0ad61acae5d. Replacement denial and missing trigger regressions passed. Final branch review and merge pending; no operational authorization.
+
+### Accepted audit binding hardening
+1a05be3 adds accepted audit identity and operation guard; e58c198 adds three regressions; b9bb737 raises gate to 242 tests/74 mandatory; dc115f1 strengthens mismatched identity case. Runs 51865420541 and 51865468832 failed all four lanes: outdated gate self-test and second fixture store_mismatch. f019121 synchronizes self-test; ac6eed0 reuses bound store with distinct source bytes. Run 51865566131 observed Python 3.11 completed success (242 tests, 74 mandatory), remaining three in progress. Full qualification and merge pending. No runtime controls weakened.
+
+### Audit integrity qualification PASS
+Run 51865566131: inspected all four completed successful jobs, 242 tests each (968 executions), 28 contract + 11 transcript schema + 25 store + 5 clock guard + 5 clock schema mandatory. Source SHA256 5605cf76509b2d54591f8f76e05db6cb868b40677d36c161633e78f13c9279ac; CI revision 4d44d0380465bd314858495ff2c7a8a5b9d97d8d. Two valid admission mismatch, operation/reason guard and missing trigger passed. Fixture acceptance and integration pending. Operational blockers unchanged.

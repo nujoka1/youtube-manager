@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 194
+MIN_TESTS = 242
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -141,13 +141,56 @@ def run(command, *, cwd=ROOT, env=None, timeout=180) -> str:
     return result.stdout
 
 
+REQUIRED_TRANSCRIPT_STORE_TESTS = frozenset(["test_register_and_replay","test_conflict_preserves_original","test_wrong_source_denied","test_invalid_payload_denied","test_stop_denies_replay","test_revocation_denies_registration","test_audit_failure_rolls_back_candidate","test_read_verified","test_read_missing","test_read_stop","test_read_revocation","test_read_wrong_binding","test_read_audit_failure_withholds_bytes","test_corrupt_row_verifier","test_concurrent_identical_registration","test_concurrent_conflicting_registration","test_cross_process_registration_contention","test_corrupt_storage_denies_read_and_replay","test_read_commit_failure_withholds_bytes","test_process_termination_registration","test_clock_high_water_survives_registration_audit_failure","test_clock_high_water_survives_retrieval_audit_failure","test_full_transaction_failure_loses_clock_observation","test_pending_intent_blocks_all_decision_paths","test_active_rights_intent_blocks_competing_transcript"])
+
+
+def check_required_transcript_store_tests(output):
+    passed = set(re.findall(r"^(test_\w+) \(test_transcript_store\.TranscriptStoreTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_TRANSCRIPT_STORE_TESTS <= passed:
+        missing = sorted(REQUIRED_TRANSCRIPT_STORE_TESTS - passed)
+        lines = output.splitlines()
+        for index, line in enumerate(lines):
+            if any(name in line for name in missing):
+                for nearby in lines[max(0, index-1):index+8]:
+                    print("mandatory-test diagnostic:", repr(nearby[:500]), file=sys.stderr)
+        raise ValidationFailure("required transcript store tests missing or unsuccessful: " + ", ".join(missing))
+    return len(REQUIRED_TRANSCRIPT_STORE_TESTS)
+
+
 def test_gate() -> dict:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
     output = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], env=env)
     summary = parse_test_summary(output)
     summary["required_transcription_tests"] = check_required_transcription_tests(output)
+    summary["required_transcript_schema_tests"] = check_required_transcript_schema_tests(output)
+    summary["required_transcript_store_tests"] = check_required_transcript_store_tests(output)
+    summary["required_clock_guard_tests"] = check_required_clock_guard_tests(output)
+    summary["required_clock_schema_tests"] = check_required_clock_schema_tests(output)
     return summary
+
+
+def check_required_clock_schema_tests(output):
+    required = {"test_pending_intent_survives_reopen_and_blocks_second_insert",
+                "test_v9_upgrade_failure_rolls_back_and_retry_succeeds",
+                "test_missing_guard_rejected",
+                "test_replace_cannot_overwrite_pending_intent",
+                "test_missing_replacement_guard_rejected"}
+    passed = set(re.findall(r"^(test_\w+) \(test_clock_schema\.ClockSchemaTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not required <= passed:
+        raise ValidationFailure("required clock schema tests missing or unsuccessful")
+    return len(required)
+
+
+def check_required_clock_guard_tests(output):
+    required = {"test_success_clears_intent", "test_first_commit_failure_never_enters_decision",
+                "test_failed_decision_blocks_reopen",
+                "test_competing_connection_cannot_take_pending_intent",
+                "test_pending_intent_survives_backup_restore"}
+    passed = set(re.findall(r"^(test_\w+) \(test_clock_guard\.ClockGuardTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not required <= passed:
+        raise ValidationFailure("required clock guard tests missing or unsuccessful")
+    return len(required)
 
 
 def check_required_transcription_tests(output: str) -> int:
@@ -157,6 +200,28 @@ def check_required_transcription_tests(output: str) -> int:
     if not REQUIRED_TRANSCRIPTION_TESTS <= passed:
         raise ValidationFailure("required transcription tests missing or not passed")
     return len(REQUIRED_TRANSCRIPTION_TESTS)
+
+
+def check_required_transcript_schema_tests(output: str) -> int:
+    required = {
+        "test_upgrade_preserves_stop_and_history",
+        "test_upgrade_rolls_back",
+        "test_populated_v8_upgrade_preserves_all_existing_rows",
+        "test_missing_trigger_rejected",
+        "test_unbound_insert_rejected",
+        "test_bound_row_immutable",
+        "test_stop_blocks_bound_insert",
+        "test_audit_immutable",
+        "test_accepted_audit_operation_binding",
+        "test_accepted_audit_wrong_admission_rejected",
+        "test_missing_audit_binding_guard_rejected",
+    }
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_transcript_schema\.TranscriptSchemaTests\.\1\) \.\.\. ok$",
+        output, re.MULTILINE))
+    if not required <= passed:
+        raise ValidationFailure("required transcript schema tests missing or not passed")
+    return len(required)
 
 
 def parse_test_summary(output: str) -> dict:
@@ -279,3 +344,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

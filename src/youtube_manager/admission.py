@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 
 from .admission_schema import ADMISSION_KIND, KEY_PREFIX
+from .clock_guard import clock_transaction
 from .database import DatabaseError, _connection, _load_state, _transaction
 from .intake import IntakeError, Limits, StoredObject, _existing, _locked
 from .jobs import JobState, _get, _dependency_ids
@@ -271,7 +272,7 @@ def admit_fixture(path: Path, root: Path, request: AdmissionRequest, limits: Lim
         return _denial(path,"admit","invalid_request")
     rec = request.recording_id
     try:
-        with _locked(root) as dirs, _connection(path,mode="rw") as conn, _transaction(conn,write=True):
+        with _locked(root) as dirs, _connection(path,mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
             _load_state(conn)
             _harness_id(conn)
             reason, sha, size = _decide(conn,dirs,request,limits,clock,evidence)
@@ -283,30 +284,41 @@ def admit_fixture(path: Path, root: Path, request: AdmissionRequest, limits: Lim
         return _denial(path,"admit","persistence_failure",rec)
 
 
+def _recheck_binding_locked(conn, dirs, job_id, limits, clock, evidence):
+    """Return reason and stored binding under the caller's lock and transaction."""
+    _load_state(conn)
+    _harness_id(conn)
+    if conn.execute("SELECT 1 FROM job WHERE id=?", (job_id,)).fetchone() is None:
+        return "job_missing", None
+    job = _get(conn, job_id)
+    row = _binding(conn, job_id)
+    if row is None or job.kind != ADMISSION_KIND:
+        return "binding_invalid", None
+    rec, sha, size, rev, policy, actions, channel = row
+    request = AdmissionRequest(rec, actions, rev, policy, channel, _dependency_ids(conn, job_id))
+    if (not request.valid() or job.subject_id != f"synthetic:recording:{rec}"
+            or job.policy_revision != policy or job.idempotency_key != _key(request, sha, size)):
+        return "binding_invalid", row
+    if job.state is not JobState.QUEUED:
+        return "job_inactive", row
+    reason, current_sha, current_size = _decide(conn, dirs, request, limits, clock, evidence)
+    if reason == "fixture_eligible" and (sha, size) != (current_sha, current_size):
+        reason = "binding_invalid"
+    return reason, row
+
+
 def recheck_fixture_admission(path: Path, root: Path, job_id: int, limits: Limits, *, clock, evidence):
     """Re-evaluate stored binding; never claim, execute, cancel or renew."""
     if not _integer(job_id,1,MAX_ID) or type(limits) is not Limits:
         return _denial(path,"recheck","invalid_request")
     try:
-        with _locked(root) as dirs, _connection(path,mode="rw") as conn, _transaction(conn,write=True):
-            _load_state(conn)
-            _harness_id(conn)
-            if conn.execute("SELECT 1 FROM job WHERE id=?",(job_id,)).fetchone() is None:
-                return _event(conn,"recheck","job_missing")
-            job = _get(conn,job_id)
-            row = _binding(conn,job_id)
-            if row is None or job.kind != ADMISSION_KIND:
-                return _event(conn,"recheck","binding_invalid",job_id=job_id)
-            rec,sha,size,rev,policy,actions,channel = row
-            request = AdmissionRequest(rec,actions,rev,policy,channel,_dependency_ids(conn,job_id))
-            if (not request.valid() or job.subject_id != f"synthetic:recording:{rec}"
-                    or job.policy_revision != policy or job.idempotency_key != _key(request,sha,size)):
-                return _event(conn,"recheck","binding_invalid",recording_id=rec,job_id=job_id)
-            if job.state is not JobState.QUEUED:
-                return _event(conn,"recheck","job_inactive",recording_id=rec,job_id=job_id)
-            reason,current_sha,current_size = _decide(conn,dirs,request,limits,clock,evidence)
-            if reason == "fixture_eligible" and (sha,size) != (current_sha,current_size):
-                reason = "binding_invalid"
+        with _locked(root) as dirs, _connection(path,mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
+            reason, row = _recheck_binding_locked(conn, dirs, job_id, limits, clock, evidence)
+            if reason == "job_missing":
+                return _event(conn,"recheck",reason)
+            if row is None:
+                return _event(conn,"recheck",reason,job_id=job_id)
+            rec = row[0]
             return _persist_decision(conn,"recheck",rec,
                 lambda: _event(conn,"recheck",reason,eligible=reason=="fixture_eligible",
                                recording_id=rec,job_id=job_id))
