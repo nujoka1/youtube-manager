@@ -186,3 +186,6 @@ Run 51864869496: all four completed successful lanes, inspected logs 237 tests e
 
 ### Final schema hardening PASS
 Run 51865143575: inspected four completed successful jobs, 239 tests each (956 executions), 28 contract + 8 transcript schema + 25 store + 5 clock guard + 5 clock schema mandatory. Source SHA256 584b696c6a98f4e2d2140319a7f4ef12d1fa8435e17793b4fcad9dba43d448f3; CI revision 329e674850f7333aa75cdbda6525c0ad61acae5d. Replacement denial and missing trigger regressions passed. Final branch review and merge pending; no operational authorization.
+
+### Accepted audit binding hardening
+1a05be3 adds accepted audit identity and operation guard; e58c198 adds three regressions; b9bb737 raises gate to 242 tests/74 mandatory; dc115f1 strengthens mismatched identity case. Runs 51865420541 and 51865468832 failed all four lanes: outdated gate self-test and second fixture store_mismatch. f019121 synchronizes self-test; ac6eed0 reuses bound store with distinct source bytes. Run 51865566131 observed Python 3.11 completed success (242 tests, 74 mandatory), remaining three in progress. Full qualification and merge pending. No runtime controls weakened.
