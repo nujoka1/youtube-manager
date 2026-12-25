@@ -76,6 +76,22 @@ class TranscriptionTests(unittest.TestCase):
                 with self.assertRaises(TranscriptionContractError):
                     validate_fixture_transcript(self.request, payload)
 
+    def test_json_integer_overflow(self):
+        for raw in (b"9223372036854775808", b"-9223372036854775809",
+                    b"9"*10000, b"-"+b"9"*10000):
+            with self.subTest(length=len(raw)):
+                with self.assertRaisesRegex(TranscriptionContractError, "^invalid_number$"):
+                    validate_fixture_transcript(self.request, b'{"x":'+raw+b'}')
+
+    def test_json_integer_boundary(self):
+        self.request = replace(self.request, score_max=2**63-1)
+        self.result["request_key"] = self.request.request_key
+        self.result["segments"][0]["words"][1]["score"] = 2**63-1
+        self.validate()
+        self.result["segments"][0]["words"][1]["score"] = -2**63
+        with self.assertRaisesRegex(TranscriptionContractError, "^invalid_score$"):
+            self.validate()
+
     def test_payload_limit(self):
         with self.assertRaises(TranscriptionContractError):
             validate_fixture_transcript(self.request, b" "* (MAX_PAYLOAD_BYTES+1))
