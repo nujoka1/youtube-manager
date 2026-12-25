@@ -74,9 +74,9 @@ class TranscriptSchemaTests(unittest.TestCase):
         root = self.path.parent / "synthetic-root"
         initialize_fixture_root(root)
         data = b"synthetic source"
-        (root / "ready" / "source.mp4").write_bytes(data)
+        (root / "ready" / "synthetic-test.mp4").write_bytes(data)
         limits = Limits(100000, 0)
-        source = ingest_fixture(root, Completion("source.mp4", len(data), hashlib.sha256(data).hexdigest()), limits)
+        source = ingest_fixture(root, Completion("synthetic-test.mp4", len(data), hashlib.sha256(data).hexdigest()), limits)
         rec = register_fixture_recording(self.path, root, source, limits,
             registration_key="synthetic:rec", provenance_ref="fixture:prov",
             actor_ref="actor", correlation_id="corr")
