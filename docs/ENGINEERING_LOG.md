@@ -84,3 +84,6 @@
 ### YTM-004A — fixture-only transcription architecture
 - Owner explicitly approved the limited offline exception following the confirmed YTM-003F account compute/budget blocker (run 51298197653); local 164-test gates retained, hosted acceptance OPEN. Exception recorded in OWNER_CONFIGURATION.md.
 - TRANSCRIPTION_ARCHITECTURE.md establishes source/rights/policy-bound request and canonical timestamp/coverage/provenance contract, fail-closed validation, uncertainty, proposed persistence/recovery, qualification metrics and dependency-ordered tests. Documentation only; no runtime changes or tests executed in this step. Next: 004B fixture-only deterministic contract and local validation. No real ASR, account activity or paid calls. Production NO-GO.
+
+## 2026-12-25
+- YTM-003F hosted offline qualification PASS: run 51298197653, four lanes, 164 tests each, downloaded ZIP digests and report contents independently verified. Owner temporarily made repository public; full history audit incomplete. See RIGHTS_INTAKE_ACCEPTANCE.md. YTM-003 accepted for fixture-only development; production NO-GO. Next verify 004B implementation state.
