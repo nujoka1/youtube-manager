@@ -162,3 +162,6 @@ Populated synthetic v8 migration rollback and upgrade verified locally; hosted r
 
 ### 2026-12-26 — clock recovery design checkpoint
 Run 51863069390: inspected all four job logs; 227 tests per lane, 28 contract + 8 schema + 23 store mandatory, 908 executions. Shared source SHA256 9aa6e413decd653ac6f4f572e861bcace3fdc697214bf19d4d73456fa71220db; CI revision 1fb0ee7f93d0c0bcf0df58be66498a29e3cd130c. Hosted logs only; archive bytes not independently verified. Issue #3 remains critical. Design commit 09f225575362ea70c20b8f8b6c2ed4f1b5344024 proposes committed pre-observation intent and cooperative serialization across all five clock-consuming APIs. Design only, no runtime remediation yet. No production authorization.
+
+### 2026-12-26 — schema 10 checkpoint
+Commit 2d367128 adds pending clock intent schema and three tests. Hosted run 51863565663 failed all four lanes; inspected Python 3.14 log reports 230 tests and six failures from obsolete schema-version assertions. Corrections through 5697aa8 update the six assertions to version 10 without removing tests. Run 51863958470 was in progress when checked; no pass claim. Runtime intent integration and crash qualification remain outstanding; issue #3 remains open.
