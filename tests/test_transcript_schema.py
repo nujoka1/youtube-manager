@@ -71,7 +71,7 @@ class TranscriptSchemaTests(unittest.TestCase):
         import hashlib
 
         initialize_synthetic(self.path)
-        root = self.path.parent / "fixture"
+        root = self.path.parent / "synthetic-root"
         initialize_fixture_root(root)
         data = b"synthetic source"
         (root / "ready" / "source.mp4").write_bytes(data)
