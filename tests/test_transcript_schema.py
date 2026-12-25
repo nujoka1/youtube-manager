@@ -46,6 +46,41 @@ class TranscriptSchemaTests(unittest.TestCase):
             self.assertIsNone(conn.execute("SELECT name FROM sqlite_schema WHERE name='fixture_transcript'").fetchone())
         self.assertTrue(db.initialize(self.path).emergency_stop)
 
+    def test_populated_v8_upgrade_preserves_all_existing_rows(self):
+        # Create valid linked fixture data through the public fixture APIs, then
+        # remove only the v9 objects to obtain a populated v8 database.
+        self.bound_row()
+        db.emergency_stop(self.path)
+        with db._connection(self.path, mode="rw") as conn, db._transaction(conn, write=True):
+            conn.execute("DROP TABLE fixture_transcript_event")
+            conn.execute("DROP TABLE fixture_transcript")
+            conn.execute("PRAGMA user_version=8")
+            db._load_state(conn, schema_version=8)
+            tables = [row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+            before = {table: conn.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall()
+                      for table in tables}
+            self.assertGreater(len(before["admission_binding"]), 0)
+            self.assertGreater(len(before["job"]), 0)
+            self.assertGreater(len(before["governance_event"]), 1)
+
+        with patch.object(db, "MIGRATION_9", db.MIGRATION_9 + ("INVALID SQL",)):
+            with self.assertRaises(sqlite3.OperationalError):
+                db.initialize(self.path)
+        with db._connection(self.path, mode="ro") as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (8,))
+            self.assertIsNone(conn.execute("SELECT name FROM sqlite_schema WHERE name='fixture_transcript'").fetchone())
+            self.assertEqual(before, {table: conn.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall()
+                                      for table in tables})
+
+        self.assertTrue(db.initialize(self.path).emergency_stop)
+        with db._connection(self.path, mode="ro") as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (9,))
+            self.assertEqual(before, {table: conn.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall()
+                                      for table in tables})
+            self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(conn.execute("SELECT count(*) FROM fixture_transcript").fetchone(), (0,))
+
     def test_missing_trigger_rejected(self):
         db.initialize(self.path)
         with db._connection(self.path, mode="rw") as conn:
@@ -124,3 +159,4 @@ class TranscriptSchemaTests(unittest.TestCase):
                 with self.assertRaises(sqlite3.IntegrityError):
                     conn.execute(sql)
             self.assertEqual(conn.execute("SELECT reason_code FROM fixture_transcript_event").fetchall(), [("registered",)])
+
