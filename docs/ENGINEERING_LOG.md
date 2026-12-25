@@ -138,3 +138,7 @@ Run 51851311139, tested head 84fac297a3a296fd80e9add9740d9d61aff29fd8, CI revisi
 ### 2026-12-25 — YTM-004C registration hosted regression pass
 
 Run 51853328938: all four completed job logs inspected (3.11 160311049957, 3.12 160311050240, 3.13 160311050264, 3.14 160311050244). Each reports 208 passed, 28 mandatory contract, seven schema and seven registration tests; 832 executions overall. Tested head c890572f0e5894727faac843de3b791de216aa81; CI revision 1cf98c9d21d4f1b9985bc14ea87c8430a61e8242; compare {"status":"ahead","files":[]}. Shared source SHA256 e73d2908be542088670da869f3d3d7031f73446812cf4d47fe9a8d0cabb2d73b. Hosted log evidence only; independent ZIP verification pending. Registration baseline passed, not complete persistence qualification. Retrieval, corruption, concurrency, gate self-tests, clock and process recovery remain pending. PR #2 stays draft.
+
+### 2026-12-25 — YTM-004C.4 retrieval checkpoint
+
+ a849bde adds caller-bound verified retrieval, committed read audit and corruption classification; d53fed3 adds seven retrieval/verifier tests; 8b6ff01 requires all fourteen store tests, 49 mandatory named tests overall and minimum 215 per lane (860 expected executions). New revision not yet qualified. Direct row-verifier mutations are not end-to-end storage corruption tests. Pending hosted regression, gate self-tests, concurrent registration, clock and process recovery, populated migration preservation and final integration. No execution authority; PR #2 remains draft.
