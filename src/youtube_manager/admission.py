@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 
 from .admission_schema import ADMISSION_KIND, KEY_PREFIX
+from .clock_guard import clock_transaction
 from .database import DatabaseError, _connection, _load_state, _transaction
 from .intake import IntakeError, Limits, StoredObject, _existing, _locked
 from .jobs import JobState, _get, _dependency_ids
@@ -271,7 +272,7 @@ def admit_fixture(path: Path, root: Path, request: AdmissionRequest, limits: Lim
         return _denial(path,"admit","invalid_request")
     rec = request.recording_id
     try:
-        with _locked(root) as dirs, _connection(path,mode="rw") as conn, _transaction(conn,write=True):
+        with _locked(root) as dirs, _connection(path,mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
             _load_state(conn)
             _harness_id(conn)
             reason, sha, size = _decide(conn,dirs,request,limits,clock,evidence)
@@ -311,7 +312,7 @@ def recheck_fixture_admission(path: Path, root: Path, job_id: int, limits: Limit
     if not _integer(job_id,1,MAX_ID) or type(limits) is not Limits:
         return _denial(path,"recheck","invalid_request")
     try:
-        with _locked(root) as dirs, _connection(path,mode="rw") as conn, _transaction(conn,write=True):
+        with _locked(root) as dirs, _connection(path,mode="rw") as conn, clock_transaction(conn, transaction=_transaction):
             reason, row = _recheck_binding_locked(conn, dirs, job_id, limits, clock, evidence)
             if reason == "job_missing":
                 return _event(conn,"recheck",reason)
