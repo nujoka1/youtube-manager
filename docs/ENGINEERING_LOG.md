@@ -142,3 +142,7 @@ Run 51853328938: all four completed job logs inspected (3.11 160311049957, 3.12 
 ### 2026-12-25 — YTM-004C.4 retrieval checkpoint
 
  a849bde adds caller-bound verified retrieval, committed read audit and corruption classification; d53fed3 adds seven retrieval/verifier tests; 8b6ff01 requires all fourteen store tests, 49 mandatory named tests overall and minimum 215 per lane (860 expected executions). New revision not yet qualified. Direct row-verifier mutations are not end-to-end storage corruption tests. Pending hosted regression, gate self-tests, concurrent registration, clock and process recovery, populated migration preservation and final integration. No execution authority; PR #2 remains draft.
+
+### 2026-12-25 — YTM-004C retrieval hosted regression pass
+
+Run 51856366388: inspected all four completed job logs (3.11 160320855100, 3.12 160320855157, 3.13 160320854870, 3.14 160320855109). Each reports 215 passed, 28 mandatory contract, seven schema and fourteen store tests, result passed. Total 860 executions. Tested head 8b6ff01018d7ec2a3ee288f2079ff39483daa955; CI revision aab7ab90d8ec7bac8e56fbc505cc68ed2628f330; compare {"status":"ahead","files":[]}. Shared source SHA256 4e3ea3233b86b5040c7feff79693bc0122ee4d6d5629529aa623632d5ebe0a87. Hosted logs only; independent ZIP verification pending. Retrieval baseline passed; concurrency, end-to-end corruption, clock/process recovery, populated migration and gate self-tests remain pending. PR #2 remains draft.
