@@ -189,3 +189,6 @@ Run 51865143575: inspected four completed successful jobs, 239 tests each (956 e
 
 ### Accepted audit binding hardening
 1a05be3 adds accepted audit identity and operation guard; e58c198 adds three regressions; b9bb737 raises gate to 242 tests/74 mandatory; dc115f1 strengthens mismatched identity case. Runs 51865420541 and 51865468832 failed all four lanes: outdated gate self-test and second fixture store_mismatch. f019121 synchronizes self-test; ac6eed0 reuses bound store with distinct source bytes. Run 51865566131 observed Python 3.11 completed success (242 tests, 74 mandatory), remaining three in progress. Full qualification and merge pending. No runtime controls weakened.
+
+### Audit integrity qualification PASS
+Run 51865566131: inspected all four completed successful jobs, 242 tests each (968 executions), 28 contract + 11 transcript schema + 25 store + 5 clock guard + 5 clock schema mandatory. Source SHA256 5605cf76509b2d54591f8f76e05db6cb868b40677d36c161633e78f13c9279ac; CI revision 4d44d0380465bd314858495ff2c7a8a5b9d97d8d. Two valid admission mismatch, operation/reason guard and missing trigger passed. Fixture acceptance and integration pending. Operational blockers unchanged.
