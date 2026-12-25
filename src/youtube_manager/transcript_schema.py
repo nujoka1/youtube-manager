@@ -40,6 +40,15 @@ MIGRATION_9 = (
                AND reason_code IN ('registered','replayed','verified'))
            OR (outcome='denied' AND reason_code NOT IN ('registered','replayed','verified')))
     )""",
+    """CREATE TRIGGER fixture_transcript_event_binding_guard
+        BEFORE INSERT ON fixture_transcript_event
+        WHEN NEW.outcome='accepted' AND (
+            NOT EXISTS (SELECT 1 FROM fixture_transcript t
+                WHERE t.request_key=NEW.request_key
+                AND t.admission_job_id=NEW.admission_job_id)
+            OR NOT ((NEW.operation='register' AND NEW.reason_code IN ('registered','replayed'))
+                OR (NEW.operation='read' AND NEW.reason_code='verified')))
+        BEGIN SELECT RAISE(ABORT,'invalid fixture transcript audit binding'); END""",
     "CREATE INDEX fixture_transcript_event_by_request ON fixture_transcript_event(request_key,id)",
     *_immutable("fixture_transcript"),
     *_immutable("fixture_transcript_event"),
