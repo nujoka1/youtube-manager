@@ -116,6 +116,22 @@ class TranscriptionTests(unittest.TestCase):
         self.result["segments"][0]["words"][0]["score"] = True
         self.reject()
 
+    def test_score_range_bound_to_request(self):
+        old_key = self.request.request_key
+        self.request = replace(self.request, score_max=100)
+        self.assertNotEqual(old_key, self.request.request_key)
+        self.reject()
+        self.result["request_key"] = self.request.request_key
+        self.reject()
+        self.result["segments"][0]["words"][1]["score"] = 100
+        self.validate()
+
+    def test_invalid_score_range(self):
+        for value in (False, 0, -1, 2**63, "100"):
+            with self.subTest(value=value):
+                with self.assertRaises(TranscriptionContractError):
+                    replace(self.request, score_max=value)
+
     def test_unsupported_language(self):
         self.result["segments"][0]["language"] = "de"
         self.reject()
