@@ -49,6 +49,9 @@ class FixtureTranscriptionRequest:
     synthetic: bool = True
     language_policy: str = "en"
     score_max: int = 10000
+    action_mask: int = 2
+    timeline_origin_ms: int = 0
+    timebase: str = "source_relative_ms"
 
     def __post_init__(self):
         if type(self.schema_version) is not int or self.schema_version != 1:
@@ -61,6 +64,11 @@ class FixtureTranscriptionRequest:
             _integer(value, MAX_ID)
         _integer(self.duration_ms, MAX_DURATION_MS)
         _integer(self.score_max, MAX_ID)
+        if type(self.action_mask) is not int or self.action_mask != 2:
+            raise TranscriptionContractError("transcribe_action_required")
+        if (type(self.timeline_origin_ms) is not int or self.timeline_origin_ms != 0
+                or type(self.timebase) is not str or self.timebase != "source_relative_ms"):
+            raise TranscriptionContractError("invalid_timebase")
         for value in (self.source_sha256, self.model_sha256, self.config_sha256):
             _digest(value)
         for value in (self.adapter_id, self.engine_id, self.model_id,
