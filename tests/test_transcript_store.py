@@ -124,3 +124,70 @@ class TranscriptStoreTests(unittest.TestCase):
         self.assertEqual(result.reason, "persistence_failure")
         self.assertEqual(self.query("SELECT * FROM fixture_transcript"), [])
         self.assertTrue(self.register().accepted)
+
+    def read(self, request=None):
+        result = store.read_fixture_transcript(self.path, self.root, request or self.request,
+            self.limits, clock=lambda: 1500, evidence=self.evidence)
+        self.assertFalse(result.execution_authorized)
+        if not result.accepted:
+            self.assertIsNone(result.transcript)
+        return result
+
+    def test_read_verified(self):
+        self.assertTrue(self.register().accepted)
+        result = self.read()
+        self.assertTrue(result.accepted and result.audit_persisted)
+        self.assertEqual(result.reason, "verified")
+        self.assertEqual(result.transcript,
+                         validate_fixture_transcript(self.request, self.payload()).canonical_payload)
+        self.assertEqual(self.query("SELECT operation,reason_code FROM fixture_transcript_event ORDER BY id"),
+                         [("register", "registered"), ("read", "verified")])
+
+    def test_read_missing(self):
+        result = self.read()
+        self.assertFalse(result.accepted)
+        self.assertEqual(result.reason, "missing")
+        self.assertTrue(result.audit_persisted)
+
+    def test_read_stop(self):
+        self.assertTrue(self.register().accepted)
+        db.emergency_stop(self.path)
+        self.assertEqual(self.read().reason, "admission_denied")
+
+    def test_read_revocation(self):
+        self.assertTrue(self.register().accepted)
+        claim = replace(self.claim, revision=2, disposition="revoke", evidence_ref="fixture:revoke",
+                        allowed_actions=0, valid_from_ms=None, expires_at_ms=None, destination_channel_id=None)
+        append_fixture_revision(self.path, claim, expected_revision=1,
+            evidence={claim.evidence_ref: fixture_evidence(claim, source_sha256=self.source.sha256)})
+        self.assertEqual(self.read().reason, "admission_denied")
+
+    def test_read_wrong_binding(self):
+        self.assertTrue(self.register().accepted)
+        self.assertEqual(self.read(replace(self.request, source_sha256="d"*64)).reason,
+                         "binding_invalid")
+
+    def test_read_audit_failure_withholds_bytes(self):
+        self.assertTrue(self.register().accepted)
+        original = store._event
+        def fail(conn, reason, **kwargs):
+            if reason == "verified":
+                raise sqlite3.OperationalError("fixture failure")
+            return original(conn, reason, **kwargs)
+        with patch.object(store, "_event", side_effect=fail):
+            result = self.read()
+        self.assertFalse(result.accepted)
+        self.assertEqual(result.reason, "persistence_failure")
+        self.assertTrue(self.read().accepted)
+
+    def test_corrupt_row_verifier(self):
+        self.assertTrue(self.register().accepted)
+        row = self.query("""SELECT admission_job_id, canonical_request, canonical_payload,
+            content_sha256, byte_count, synthetic FROM fixture_transcript""")[0]
+        self.assertIsNotNone(store._verified_row(self.request, row))
+        for index, value in ((0, row[0]+1), (1, b"{}"), (2, b"{}"),
+                             (3, "d"*64), (4, row[4]+1), (5, 0)):
+            with self.subTest(index=index):
+                altered = list(row)
+                altered[index] = value
+                self.assertIsNone(store._verified_row(self.request, tuple(altered)))
