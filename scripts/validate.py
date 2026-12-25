@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 194
+MIN_TESTS = 201
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -147,6 +147,7 @@ def test_gate() -> dict:
     output = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], env=env)
     summary = parse_test_summary(output)
     summary["required_transcription_tests"] = check_required_transcription_tests(output)
+    summary["required_transcript_schema_tests"] = check_required_transcript_schema_tests(output)
     return summary
 
 
@@ -157,6 +158,24 @@ def check_required_transcription_tests(output: str) -> int:
     if not REQUIRED_TRANSCRIPTION_TESTS <= passed:
         raise ValidationFailure("required transcription tests missing or not passed")
     return len(REQUIRED_TRANSCRIPTION_TESTS)
+
+
+def check_required_transcript_schema_tests(output: str) -> int:
+    required = {
+        "test_upgrade_preserves_stop_and_history",
+        "test_upgrade_rolls_back",
+        "test_missing_trigger_rejected",
+        "test_unbound_insert_rejected",
+        "test_bound_row_immutable",
+        "test_stop_blocks_bound_insert",
+        "test_audit_immutable",
+    }
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_transcript_schema\.TranscriptSchemaTests\.\1\) \.\.\. ok$",
+        output, re.MULTILINE))
+    if not required <= passed:
+        raise ValidationFailure("required transcript schema tests missing or not passed")
+    return len(required)
 
 
 def parse_test_summary(output: str) -> dict:
