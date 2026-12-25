@@ -96,3 +96,16 @@ Repeat report timestamps (UTC): 2026-12-23T09:57:40.980119 and 2026-12-23T09:57:
 Disposition: YTM-003F local PASS; hosted qualification BLOCKED; YTM-003 full acceptance OPEN; production NO-GO. A proposed limited offline development exception would permit only YTM-004 fixture-only transcription architecture and deterministic local contract/validation tests while hosted acceptance is deferred. No real recordings, ASR provider/model downloads, remote account operations, paid calls, or publishing. Obtain explicit owner approval for this scope before advancing; retain all unresolved gates and run the complete matrix once compute is restored. No hosted PASS is inferred.
 
 Owner approved the proposed limited YTM-004 architecture and deterministic fixture contract/validation exception on 2026-12-23 by replying continue to the explicit authorization request. See OWNER_CONFIGURATION.md and TRANSCRIPTION_ARCHITECTURE.md. Hosted and production acceptance remain OPEN; no real media processing, provider/model download, paid call or account operation authorized.
+
+
+## 2026-12-25 — Hosted qualification restored
+Owner changed repository visibility to public temporarily to restore standard hosted runner access; independently verified public. Full history security audit incomplete; no billing changes. [Run 51298197653](https://github.com/nujoka1/youtube-manager/actions/runs/51298197653) rerun completed all four lanes at `6c78376bc793d6a0d48cc93390c8796a76fb83d1`. Downloaded ZIPs independently hashed against GitHub metadata and JSON reports inspected. All report full_offline PASS, 164 tests each, static policy, credential marker check, wheel build, isolated install, pip check and CLI smoke PASS. Source fingerprint `e3e5244769a7c77b587a1b797f4a72c7630edf9879f5a4dab0cbc6544de4a133` matches prior local evidence.
+
+| Python | Artifact ID | ZIP SHA-256 |
+|---|---|---|
+| 3.11.18 | 17872200842 | 07e78f423469dde0fa27f3038e0aabfac1373a82ac5f17853640a3765327db3c |
+| 3.12.16 | 17872395273 | 7d2797607921c04072c2575fe758a79dea0ac259dd8cf0d3478f49b8358083aa |
+| 3.13.18 | 17871852167 | abdb9636ce67b44932771e2cff8ed68eec53c0fb0639c691bf05512c14d717a7 |
+| 3.14.10 | 17871569350 | 00565e4e42d8a5d37edfe33b7d3618603110f66ec3f231bebcf06ed96ed8923f |
+
+YTM-003F hosted offline qualification PASS for this exact revision; YTM-003 accepted for fixture-only offline development, not real rights or target-host qualification. Next verify YTM-004B implementation state. Production NO-GO; no real ASR, paid calls, account operations or publishing authorized. Return repository to private on owner direction after allowance reset; public copies cannot be recalled.
