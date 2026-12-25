@@ -165,3 +165,6 @@ Run 51863069390: inspected all four job logs; 227 tests per lane, 28 contract + 
 
 ### 2026-12-26 — schema 10 checkpoint
 Commit 2d367128 adds pending clock intent schema and three tests. Hosted run 51863565663 failed all four lanes; inspected Python 3.14 log reports 230 tests and six failures from obsolete schema-version assertions. Corrections through 5697aa8 update the six assertions to version 10 without removing tests. Run 51863958470 was in progress when checked; no pass claim. Runtime intent integration and crash qualification remain outstanding; issue #3 remains open.
+
+### Schema 10 hosted regression PASS
+Run 51863958470: all four completed logs inspected, 230 tests per lane (920 executions), 28 contract + 8 schema + 23 store mandatory. Shared source SHA256 12b5b3cdb69e2297c003e057a22e15b263ca73edfc17e362e93bd0a8d2320f87; CI revision 5e6e571c7a80ee9878169ab50bb59b027c850a97. Schema foundation only; runtime intent integration remains open. No independent ZIP inspection or operational authorization.
