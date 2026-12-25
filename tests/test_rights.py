@@ -217,7 +217,8 @@ class RightsTests(unittest.TestCase):
 
     def test_v6_to_v7_and_migration_rollback(self):
         with self.conn() as conn:
-            for table in ("admission_event","admission_binding","fixture_store"):
+            for table in ("fixture_transcript_event","fixture_transcript",
+                          "admission_event","admission_binding","fixture_store"):
                 conn.execute("DROP TABLE "+table)
             for name in ("rights_clock_monotonic","rights_clock_no_delete"):
                 conn.execute("DROP TRIGGER "+name)
