@@ -96,6 +96,16 @@ def _reject(code):
     raise TranscriptionContractError(code)
 
 
+def _bounded_json_integer(raw):
+    digits = raw.removeprefix("-")
+    if len(digits) > 19:
+        _reject("invalid_number")
+    value = int(raw)
+    if not -MAX_ID - 1 <= value <= MAX_ID:
+        _reject("invalid_number")
+    return value
+
+
 def _unique_object(pairs):
     result = {}
     for key, value in pairs:
@@ -167,6 +177,7 @@ def validate_fixture_transcript(request, payload):
             depth -= 1
     try:
         result = json.loads(payload.decode("utf-8"), object_pairs_hook=_unique_object,
+                            parse_int=_bounded_json_integer,
                             parse_constant=lambda _: _reject("invalid_number"),
                             parse_float=lambda _: _reject("invalid_number"))
     except TranscriptionContractError:
