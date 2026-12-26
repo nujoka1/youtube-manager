@@ -8,6 +8,7 @@ import math
 import os
 from pathlib import Path
 import resource
+import re
 import subprocess
 import sys
 import time
@@ -154,7 +155,61 @@ def render_srt(candidate):
     return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
+# Fixed diagnostics only. No exception messages, media paths or transcript
+# fragments from a failed child are forwarded to the operator.
+SAFE_CODES = frozenset({
+    "worker_failure", "owner_attestation_required", "root_denied",
+    "network_namespace_denied", "invalid_host_namespace", "privilege_denied",
+    "network_interface_denied", "environment_mismatch", "lock_mismatch",
+    "invalid_source_digest", "source_size_denied", "source_duration_denied",
+    "source_identity_denied", "source_digest_mismatch", "source_changed",
+    "snapshot_write_failed", "snapshot_seal_failed", "snapshot_digest_mismatch",
+    "source_io_failure", "unsupported_platform", "invalid_probe", "invalid_streams",
+    "audio_stream_denied", "timeline_origin_denied", "source_duration_mismatch",
+    "decoder_failed", "invalid_decoded_audio", "audio_duration_mismatch",
+    "invalid_audio_identity", "int8_unavailable", "invalid_timing",
+    "invalid_text", "invalid_segments", "invalid_result", "invalid_chunk",
+    "chunk_coverage_denied", "result_binding_denied", "invalid_metrics",
+})
+STAGE = re.compile(r"(?:startup|environment|model_verify|decode|model_load|inference|finalize|chunk_(?:[0-9]|1[0-4]))")
+
+
+def safe_failure(status, raw):
+    if status < 0:
+        return f"child_signal_{-status}"
+    if status != 1 or len(raw) > 4096:
+        return "child_failed"
+    try:
+        obj = json.loads(raw, object_pairs_hook=unique_pairs)
+        if (type(obj) is dict and set(obj) == {"result", "code", "stage", "execution_authorized"}
+                and obj["result"] == "failed" and obj["execution_authorized"] is False
+                and type(obj["code"]) is str and obj["code"] in SAFE_CODES
+                and type(obj["stage"]) is str and STAGE.fullmatch(obj["stage"])):
+            return obj["stage"] + "." + obj["code"]
+    except (ValueError, TypeError, RecursionError, SmokeError):
+        pass
+    return "child_failed"
+
+
+def validate_decode_diagnostic(raw, bound):
+    try:
+        obj = json.loads(raw, object_pairs_hook=unique_pairs)
+    except (ValueError, RecursionError):
+        raise SmokeError("invalid_result") from None
+    require(type(obj) is dict and set(obj) == {"result", "admission", "audio_sha256",
+            "samples", "audio_stream_index", "execution_authorized"}, "invalid_result")
+    require(obj["result"] == "decode_verified_only" and
+            canonical(obj["admission"]) == canonical(bound) and
+            obj["execution_authorized"] is False and hex_digest(obj["audio_sha256"]),
+            "result_binding_denied")
+    check_sample_count(obj["samples"], bound["expected_duration_ms"])
+    require(type(obj["audio_stream_index"]) is int and 0 <= obj["audio_stream_index"] <= 7,
+            "invalid_audio_identity")
+    return obj
+
+
 def child(args, bound):
+    args.stage = "environment"
     resource.setrlimit(resource.RLIMIT_AS, (6*1024**3, 6*1024**3))
     resource.setrlimit(resource.RLIMIT_CPU, (1600, 1605))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
@@ -166,13 +221,20 @@ def child(args, bound):
             continue
         match = LOCK_LINE.fullmatch(line)
         require(match is not None and version(match[1]) == match[2], "environment_mismatch")
+    args.stage = "model_verify"
     verify_model_directory(args.model_directory, (ROOT/"model-manifest.json").read_bytes(),
                            MANIFEST_SHA256)
     os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                       HF_HUB_DISABLE_IMPLICIT_TOKEN="1", OMP_NUM_THREADS="1",
                       OPENBLAS_NUM_THREADS="1", UCX_VFS_ENABLE="n")
+    args.stage = "decode"
     with sealed_source(args.source, args.expected_sha256, args.expected_size) as fd:
         pcm, idx = decode_full(fd, args.expected_duration_ms)
+    if args.decode_only:
+        return {"result": "decode_verified_only", "admission": bound,
+                "audio_sha256": digest(pcm), "samples": len(pcm)//2,
+                "audio_stream_index": idx, "execution_authorized": False}
+    args.stage = "model_load"
     import numpy as np
     import ctranslate2
     from faster_whisper import WhisperModel
@@ -185,6 +247,7 @@ def child(args, bound):
     chunks = []
     samples = len(pcm)//2
     for i, (a, b) in enumerate(windows(samples)):
+        args.stage = f"chunk_{i}"
         raw = pcm[2*a:2*b]
         data = np.frombuffer(raw, dtype="<i2").astype(np.float32)/32768
         segments, _ = model.transcribe(data, language="en", beam_size=1, vad_filter=False,
@@ -204,6 +267,7 @@ def child(args, bound):
             entries.append({"start_ms": origin+aa, "end_ms": origin+bb, "text": seg.text.strip()})
         chunks.append({"index": i, "start_sample": a, "end_sample": b,
                        "pcm_sha256": digest(raw), "segments": entries})
+    args.stage = "finalize"
     return {"result": "untrusted_full_local_transcript_candidate", "admission": bound,
             "request_key": digest(canonical(bound)), "audio_sha256": digest(pcm),
             "samples": samples, "audio_stream_index": idx, "chunks": chunks,
@@ -227,11 +291,13 @@ def main():
     run.add_argument("--host-netns", required=True)
     run.add_argument("--owner-authorized-full-local-pilot", action="store_true")
     run.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
+    run.add_argument("--decode-only", action="store_true", help="verify entire PCM without ASR")
     common(run)
     export = sub.add_parser("srt")
     export.add_argument("candidate", type=Path)
     common(export)
     args = parser.parse_args()
+    args.stage = "startup"
     try:
         bound = admission(args.expected_sha256, args.expected_size, args.expected_duration_ms)
         if args.command == "srt":
@@ -246,9 +312,12 @@ def main():
         if args.child:
             result = child(args, bound)
         else:
-            result = validate_result(run_bounded(
+            raw = run_bounded(
                 [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--child"],
-                timeout=1800, limit=MAX_RESULT), bound)
+                timeout=180 if args.decode_only else 1800, limit=MAX_RESULT,
+                failure_handler=safe_failure)
+            result = (validate_decode_diagnostic(raw, bound) if args.decode_only
+                      else validate_result(raw, bound))
         print(canonical(result).decode("ascii"))
         return 0
     except KeyboardInterrupt:
@@ -258,7 +327,11 @@ def main():
     except Exception as exc:
         code = str(exc) if type(exc) is SmokeError else "worker_failure"
         if args.command == "run":
-            print(json.dumps({"result": "failed", "code": code, "execution_authorized": False}))
+            failure = {"result": "failed", "code": code, "execution_authorized": False}
+            if args.child:
+                failure["code"] = code if code in SAFE_CODES else "worker_failure"
+                failure["stage"] = args.stage
+            print(json.dumps(failure))
         else:
             print(code, file=sys.stderr)
         return 1

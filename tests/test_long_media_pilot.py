@@ -88,6 +88,38 @@ class LongMediaPilotTests(unittest.TestCase):
             c["segments"] = []
         self.assertEqual(pilot.render_srt(self.validate(value)), "")
 
+    def test_safe_child_diagnostic(self):
+        raw = json.dumps({"result": "failed", "code": "invalid_timing", "stage": "chunk_7",
+                          "execution_authorized": False}).encode()
+        self.assertEqual(pilot.safe_failure(1, raw), "chunk_7.invalid_timing")
+
+    def test_child_diagnostic_filters_untrusted_content(self):
+        for value in ({"code": "secret transcript", "stage": "chunk_7"},
+                      {"code": "invalid_timing", "stage": "secret filename"},
+                      {"code": "invalid_timing", "stage": "chunk_7", "transcript": "private"}):
+            raw = json.dumps({"result": "failed", "execution_authorized": False, **value}).encode()
+            self.assertEqual(pilot.safe_failure(1, raw), "child_failed")
+        self.assertEqual(pilot.safe_failure(1, b"not json"), "child_failed")
+
+    def test_child_signal(self):
+        self.assertEqual(pilot.safe_failure(-9, b"private"), "child_signal_9")
+
+    def test_supervisor_propagates_only_sanitized_failure(self):
+        raw = json.dumps({"result": "failed", "code": "audio_duration_mismatch",
+                          "stage": "decode", "execution_authorized": False})
+        with self.assertRaisesRegex(pilot.SmokeError, "^decode.audio_duration_mismatch$"):
+            pilot.run_bounded([sys.executable, "-c", f"print({raw!r});raise SystemExit(1)"],
+                              timeout=5, failure_handler=pilot.safe_failure)
+
+    def test_decode_only_bound(self):
+        d = {"result": "decode_verified_only", "admission": self.bound,
+             "audio_sha256": "b"*64, "samples": 976000, "audio_stream_index": 1,
+             "execution_authorized": False}
+        self.assertEqual(pilot.validate_decode_diagnostic(pilot.canonical(d), self.bound), d)
+        d["samples"] = 500000
+        with self.assertRaisesRegex(pilot.SmokeError, "audio_duration_mismatch"):
+            pilot.validate_decode_diagnostic(pilot.canonical(d), self.bound)
+
     def test_probe_binding(self):
         raw = json.dumps({"streams": [{"index": 1, "codec_type": "audio", "codec_name": "aac",
                                       "start_time": "0.0"}],

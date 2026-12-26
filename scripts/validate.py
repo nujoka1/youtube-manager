@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 314
+MIN_TESTS = 319
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -114,16 +114,21 @@ REQUIRED_MEDIA_PILOT_TESTS = {
     "test_source_wrong_hash",
 }
 REQUIRED_LONG_MEDIA_TESTS = {
+    "test_child_diagnostic_filters_untrusted_content",
+    "test_child_signal",
     "test_chunk_tail",
     "test_cross_chunk_timestamp",
+    "test_decode_only_bound",
     "test_duration_limit",
     "test_duration_truncation",
     "test_exact_boundary",
     "test_full_authority_inert",
     "test_missing_chunk",
     "test_probe_binding",
+    "test_safe_child_diagnostic",
     "test_srt_absolute_time",
     "test_srt_empty_is_not_silence_evidence",
+    "test_supervisor_propagates_only_sanitized_failure",
     "test_wrong_chunk_offset",
     "test_wrong_source_binding",
 }

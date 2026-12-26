@@ -32,3 +32,16 @@ Development evidence: generated silent 61 s AAC/MP4 control decoded
 1,953,792 PCM bytes (61.056 s) across two windows. Local full offline gate
 314 tests including 12 mandatory long-media tests. The actual full-video
 inference and subtitle alignment have not yet been executed or qualified.
+
+## Failure diagnosis checkpoint
+
+Owner's first full-video invocation returned the generic child_failed code.
+This is not sufficient to identify the root cause. The supervisor now
+optionally passes only bounded failed-child bytes to a caller-specific
+sanitizer. The long-pilot sanitizer recognizes fixed stage/error pairs and
+numeric signal status; it never forwards transcript fragments, arbitrary
+exception text or paths. An explicit decode-only mode verifies the same
+sealed source and full PCM sample count but does not load the model or
+transcribe. Existing short-pilot failure behavior is unchanged. Local
+full offline gate passed 319 tests (17 mandatory long-media tests).
+Root cause and actual full-video success remain unverified.

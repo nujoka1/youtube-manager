@@ -43,7 +43,7 @@ def require_isolation(host_netns):
     require(interfaces == {"lo"}, "network_interface_denied")
 
 
-def run_bounded(command, timeout=TIMEOUT, limit=MAX_OUTPUT):
+def run_bounded(command, timeout=TIMEOUT, limit=MAX_OUTPUT, failure_handler=None):
     """Run fixed child with an absolute deadline and bounded captured output."""
     deadline = time.monotonic() + timeout
     proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -69,7 +69,12 @@ def run_bounded(command, timeout=TIMEOUT, limit=MAX_OUTPUT):
         except subprocess.TimeoutExpired:
             raise SmokeError("timeout") from None
         finished = True
-        require(code == 0, "child_failed")
+        if code != 0:
+            # Only an explicitly supplied caller-specific sanitizing handler
+            # may inspect failed output. Never expose it by default.
+            if failure_handler is not None:
+                raise SmokeError(failure_handler(code, bytes(data)))
+            raise SmokeError("child_failed")
         return bytes(data)
     finally:
         if not finished:
