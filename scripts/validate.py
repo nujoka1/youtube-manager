@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 242
+MIN_TESTS = 259
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -49,6 +49,24 @@ REQUIRED_TRANSCRIPTION_TESTS = {
     "test_no_speech",
     "test_uncertainty_not_silence",
     "test_inert_instruction_text",
+}
+REQUIRED_LOCAL_ASR_TESTS = {
+    "test_candidate_is_inert_and_stable",
+    "test_empty_is_uncertain_not_silence",
+    "test_failure_cannot_carry_transcript",
+    "test_failure_outcomes_are_inert",
+    "test_fake_engine_result",
+    "test_identity_binding",
+    "test_invalid_failure",
+    "test_invalid_request",
+    "test_invalid_unicode",
+    "test_malformed_bytes",
+    "test_overlap",
+    "test_source_mutation",
+    "test_timing_bounds",
+    "test_unknown_fields",
+    "test_unsupported_language",
+    "test_wrong_request",
 }
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
@@ -167,7 +185,16 @@ def test_gate() -> dict:
     summary["required_transcript_store_tests"] = check_required_transcript_store_tests(output)
     summary["required_clock_guard_tests"] = check_required_clock_guard_tests(output)
     summary["required_clock_schema_tests"] = check_required_clock_schema_tests(output)
+    summary["required_local_asr_tests"] = check_required_local_asr_tests(output)
     return summary
+
+
+def check_required_local_asr_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_local_asr_contract\.LocalASRContractTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_LOCAL_ASR_TESTS <= passed:
+        raise ValidationFailure("required local ASR tests missing or unsuccessful")
+    return len(REQUIRED_LOCAL_ASR_TESTS)
 
 
 def check_required_clock_schema_tests(output):

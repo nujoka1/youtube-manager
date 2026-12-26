@@ -81,6 +81,18 @@ class ValidationGateTests(unittest.TestCase):
                 with self.subTest(name=name, replacement=replacement), self.assertRaises(GATE.ValidationFailure):
                     GATE.check_required_transcript_store_tests("\n".join(lines[:index] + [replacement] + lines[index+1:]))
 
+    def test_required_local_asr_gate_rejects_missing_or_skipped(self):
+        names = sorted(GATE.REQUIRED_LOCAL_ASR_TESTS)
+        lines = [f"{name} (test_local_asr_contract.LocalASRContractTests.{name}) ... ok"
+                 for name in names]
+        self.assertEqual(GATE.check_required_local_asr_tests("\n".join(lines)), len(names))
+        for index in range(len(lines)):
+            for replacement in ("", lines[index].replace("... ok", "... skipped")):
+                with self.subTest(index=index, replacement=replacement):
+                    with self.assertRaises(GATE.ValidationFailure):
+                        GATE.check_required_local_asr_tests(
+                            "\n".join(lines[:index] + [replacement] + lines[index+1:]))
+
     def test_required_schema_gate_rejects_each_missing_or_failed_test(self):
         names = ("test_upgrade_preserves_stop_and_history", "test_upgrade_rolls_back",
                  "test_populated_v8_upgrade_preserves_all_existing_rows", "test_missing_trigger_rejected",
