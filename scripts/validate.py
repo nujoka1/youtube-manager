@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 301
+MIN_TESTS = 314
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -112,6 +112,20 @@ REQUIRED_MEDIA_PILOT_TESTS = {
     "test_source_size_mismatch",
     "test_source_symlink",
     "test_source_wrong_hash",
+}
+REQUIRED_LONG_MEDIA_TESTS = {
+    "test_chunk_tail",
+    "test_cross_chunk_timestamp",
+    "test_duration_limit",
+    "test_duration_truncation",
+    "test_exact_boundary",
+    "test_full_authority_inert",
+    "test_missing_chunk",
+    "test_probe_binding",
+    "test_srt_absolute_time",
+    "test_srt_empty_is_not_silence_evidence",
+    "test_wrong_chunk_offset",
+    "test_wrong_source_binding",
 }
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
@@ -234,7 +248,16 @@ def test_gate() -> dict:
     summary["required_model_integrity_tests"] = check_required_model_tests(output)
     summary["required_synthetic_smoke_tests"] = check_required_smoke_tests(output)
     summary["required_media_pilot_tests"] = check_required_media_pilot_tests(output)
+    summary["required_long_media_tests"] = check_required_long_media_tests(output)
     return summary
+
+
+def check_required_long_media_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_long_media_pilot\.LongMediaPilotTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_LONG_MEDIA_TESTS <= passed:
+        raise ValidationFailure("required long media tests missing or unsuccessful")
+    return len(REQUIRED_LONG_MEDIA_TESTS)
 
 
 def check_required_media_pilot_tests(output):
@@ -397,7 +420,8 @@ def source_digest() -> str:
     for directory in ("src", "tests", "scripts"):
         files.extend((ROOT / directory).rglob("*.py"))
     files.extend(ROOT / name for name in ("asr/requirements-linux-x86_64-cp312.lock",
-                                          "asr/model-manifest.json", "asr/probe.py", "asr/synthetic_smoke.py", "asr/media_pilot.py"))
+                                          "asr/model-manifest.json", "asr/probe.py", "asr/synthetic_smoke.py", "asr/media_pilot.py",
+                                          "asr/long_media_pilot.py"))
     hasher = hashlib.sha256()
     for path in sorted(set(files)):
         hasher.update(str(path.relative_to(ROOT)).encode() + b"\0")

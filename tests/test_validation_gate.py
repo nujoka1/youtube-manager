@@ -81,6 +81,17 @@ class ValidationGateTests(unittest.TestCase):
                 with self.subTest(name=name, replacement=replacement), self.assertRaises(GATE.ValidationFailure):
                     GATE.check_required_transcript_store_tests("\n".join(lines[:index] + [replacement] + lines[index+1:]))
 
+    def test_required_long_media_gate_rejects_missing_or_skipped(self):
+        names = sorted(GATE.REQUIRED_LONG_MEDIA_TESTS)
+        lines = [f"{name} (test_long_media_pilot.LongMediaPilotTests.{name}) ... ok"
+                 for name in names]
+        self.assertEqual(GATE.check_required_long_media_tests("\n".join(lines)), len(names))
+        for index in range(len(lines)):
+            for replacement in ("", lines[index].replace("... ok", "... skipped")):
+                with self.subTest(index=index), self.assertRaises(GATE.ValidationFailure):
+                    GATE.check_required_long_media_tests(
+                        "\n".join(lines[:index] + [replacement] + lines[index+1:]))
+
     def test_required_media_pilot_gate_rejects_missing_or_skipped(self):
         names = sorted(GATE.REQUIRED_MEDIA_PILOT_TESTS)
         lines = [f"{name} (test_media_pilot.MediaPilotTests.{name}) ... ok"
