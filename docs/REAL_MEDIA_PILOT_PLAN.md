@@ -48,3 +48,27 @@ possible. One successful clip does not qualify general accuracy.
 The real operational clock/stale-backup and independent validation blockers
 remain open. This is an isolated one-file engineering evaluation, not
 production permission or authorization to publish.
+
+## Implementation checkpoint
+
+`asr/media_pilot.py` now implements a standalone first-minute pilot. It
+binds exact SHA-256, byte count, model/lock/configuration and local-only
+attestation scope; copies the source to an anonymous Linux memfd, seals
+writes/growth/shrink, and rehashes it. The decoder forces the MOV/MP4
+demuxer, disables external data references and absolute aliases, requires
+one AAC audio stream and zero container/audio origin, and caps the decoded
+window to 60 seconds. Input duration may exceed ten minutes: the pilot
+candidate is bound only to the first minute, not the existing whole-source
+fixture or operational contract. The source size bound remains 128 MiB.
+
+The pilot uses 6 GiB address-space, 240-second soft CPU, 360-second wall
+and 1 MiB result bounds. Install/model verification, no-network checks,
+bounded child, source-relative candidate validation and no execution
+authority are retained. No actual recording was processed in development.
+A locally generated silent 60-second AAC/MP4 decoded 1,920,000 PCM bytes
+using the sealed source path. Local full-offline gate passed 301 tests
+(14 mandatory pilot tests). Independent native decoder/sandbox review and
+operational authorization remain outstanding. The owner may explicitly
+approve this narrow development pilot by running its owner-attestation
+flag; it does not substitute for independent operational acceptance.
+Output must be captured in a private local file, never committed.
