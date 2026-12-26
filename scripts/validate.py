@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 242
+MIN_TESTS = 329
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -49,6 +49,99 @@ REQUIRED_TRANSCRIPTION_TESTS = {
     "test_no_speech",
     "test_uncertainty_not_silence",
     "test_inert_instruction_text",
+}
+REQUIRED_LOCAL_ASR_TESTS = {
+    "test_candidate_is_inert_and_stable",
+    "test_empty_is_uncertain_not_silence",
+    "test_failure_cannot_carry_transcript",
+    "test_failure_outcomes_are_inert",
+    "test_fake_engine_result",
+    "test_identity_binding",
+    "test_invalid_failure",
+    "test_invalid_request",
+    "test_invalid_unicode",
+    "test_malformed_bytes",
+    "test_overlap",
+    "test_source_mutation",
+    "test_timing_bounds",
+    "test_unknown_fields",
+    "test_unsupported_language",
+    "test_wrong_request",
+}
+REQUIRED_MODEL_TESTS = {
+    "test_committed_lock_and_probe",
+    "test_committed_manifest",
+    "test_corrupt_same_size",
+    "test_duplicate_json_key",
+    "test_duplicate_or_traversal_file",
+    "test_extra_file",
+    "test_fifo_file",
+    "test_hardlink_file",
+    "test_invalid_identity",
+    "test_invalid_size",
+    "test_missing_file",
+    "test_symlink_directory",
+    "test_symlink_file",
+    "test_valid_evidence_inert",
+    "test_wrong_anchor",
+    "test_wrong_size",
+}
+REQUIRED_SMOKE_TESTS = {
+    "test_bounded_success",
+    "test_child_failure",
+    "test_duplicate_keys_denied",
+    "test_out_of_bounds_timing",
+    "test_output_limit",
+    "test_result_inert",
+    "test_result_promotion_denied",
+    "test_timeout",
+    "test_untrusted_input_denied",
+}
+REQUIRED_MEDIA_PILOT_TESTS = {
+    "test_admission_inert",
+    "test_probe_ambiguous_audio",
+    "test_probe_invalid_origin",
+    "test_probe_missing_audio",
+    "test_probe_single_audio",
+    "test_result_bound",
+    "test_result_no_execution_authority",
+    "test_result_wrong_binding",
+    "test_result_wrong_timing",
+    "test_source_oversize",
+    "test_source_sealed_immutable",
+    "test_source_size_mismatch",
+    "test_source_symlink",
+    "test_source_wrong_hash",
+}
+REQUIRED_LONG_MEDIA_TESTS = {
+    "test_child_diagnostic_filters_untrusted_content",
+    "test_child_signal",
+    "test_chunk_tail",
+    "test_cross_chunk_timestamp",
+    "test_decode_only_bound",
+    "test_duration_limit",
+    "test_duration_truncation",
+    "test_exact_boundary",
+    "test_full_authority_inert",
+    "test_missing_chunk",
+    "test_probe_binding",
+    "test_safe_child_diagnostic",
+    "test_srt_absolute_time",
+    "test_srt_empty_is_not_silence_evidence",
+    "test_supervisor_propagates_only_sanitized_failure",
+    "test_wrong_chunk_offset",
+    "test_wrong_source_binding",
+}
+REQUIRED_CHECKPOINT_TESTS = {
+    "test_bad_timestamp_denied",
+    "test_malformed_checkpoint_denied",
+    "test_missing_then_restart",
+    "test_no_overwrite",
+    "test_symlink_file_denied",
+    "test_world_readable_directory_denied",
+    "test_wrong_audio",
+    "test_wrong_pcm",
+    "test_wrong_request",
 }
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
@@ -167,7 +260,61 @@ def test_gate() -> dict:
     summary["required_transcript_store_tests"] = check_required_transcript_store_tests(output)
     summary["required_clock_guard_tests"] = check_required_clock_guard_tests(output)
     summary["required_clock_schema_tests"] = check_required_clock_schema_tests(output)
+    summary["required_local_asr_tests"] = check_required_local_asr_tests(output)
+    summary["required_model_integrity_tests"] = check_required_model_tests(output)
+    summary["required_synthetic_smoke_tests"] = check_required_smoke_tests(output)
+    summary["required_media_pilot_tests"] = check_required_media_pilot_tests(output)
+    summary["required_long_media_tests"] = check_required_long_media_tests(output)
+    summary["required_checkpoint_tests"] = check_required_checkpoint_tests(output)
     return summary
+
+
+def check_required_checkpoint_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_checkpoints\.CheckpointTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_CHECKPOINT_TESTS <= passed:
+        raise ValidationFailure("required checkpoint tests missing or unsuccessful")
+    return len(REQUIRED_CHECKPOINT_TESTS)
+
+
+def check_required_long_media_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_long_media_pilot\.LongMediaPilotTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_LONG_MEDIA_TESTS <= passed:
+        raise ValidationFailure("required long media tests missing or unsuccessful")
+    return len(REQUIRED_LONG_MEDIA_TESTS)
+
+
+def check_required_media_pilot_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_media_pilot\.MediaPilotTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_MEDIA_PILOT_TESTS <= passed:
+        raise ValidationFailure("required media pilot tests missing or unsuccessful")
+    return len(REQUIRED_MEDIA_PILOT_TESTS)
+
+
+def check_required_smoke_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_synthetic_smoke\.SyntheticSmokeTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_SMOKE_TESTS <= passed:
+        raise ValidationFailure("required synthetic smoke tests missing or unsuccessful")
+    return len(REQUIRED_SMOKE_TESTS)
+
+
+def check_required_model_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_model_integrity\.ModelIntegrityTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_MODEL_TESTS <= passed:
+        raise ValidationFailure("required model integrity tests missing or unsuccessful")
+    return len(REQUIRED_MODEL_TESTS)
+
+
+def check_required_local_asr_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_local_asr_contract\.LocalASRContractTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_LOCAL_ASR_TESTS <= passed:
+        raise ValidationFailure("required local ASR tests missing or unsuccessful")
+    return len(REQUIRED_LOCAL_ASR_TESTS)
 
 
 def check_required_clock_schema_tests(output):
@@ -297,6 +444,9 @@ def source_digest() -> str:
     files = [ROOT / "pyproject.toml", ROOT / "requirements-ci.txt", ROOT / ".github/workflows/validate.yml"]
     for directory in ("src", "tests", "scripts"):
         files.extend((ROOT / directory).rglob("*.py"))
+    files.extend(ROOT / name for name in ("asr/requirements-linux-x86_64-cp312.lock",
+                                          "asr/model-manifest.json", "asr/probe.py", "asr/synthetic_smoke.py", "asr/media_pilot.py",
+                                          "asr/long_media_pilot.py", "asr/checkpoints.py"))
     hasher = hashlib.sha256()
     for path in sorted(set(files)):
         hasher.update(str(path.relative_to(ROOT)).encode() + b"\0")
