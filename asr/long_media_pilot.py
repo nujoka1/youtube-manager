@@ -1,5 +1,6 @@
 """Bounded full-source development transcript and SRT candidate; no publishing."""
 import argparse
+from contextlib import nullcontext
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import html
 from importlib.metadata import version
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import time
 
+from checkpoints import CheckpointStore
 from media_pilot import (MAX_SOURCE, canonical, digest, hex_digest, parse_probe,
                          sealed_source)
 from probe import ROOT, LOCK_LINE, LOCK_SHA256, MANIFEST_SHA256, verify_model_directory
@@ -117,26 +119,30 @@ def validate_result(raw, bound):
     expected = windows(obj["samples"])
     require(type(chunks) is list and len(chunks) == len(expected), "chunk_coverage_denied")
     for i, (chunk, (a, b)) in enumerate(zip(chunks, expected)):
-        require(type(chunk) is dict and set(chunk) == {"index", "start_sample",
-                "end_sample", "pcm_sha256", "segments"}, "invalid_chunk")
-        require(type(chunk["index"]) is int and chunk["index"] == i and
-                type(chunk["start_sample"]) is int and chunk["start_sample"] == a and
-                type(chunk["end_sample"]) is int and chunk["end_sample"] == b and
-                hex_digest(chunk["pcm_sha256"]), "chunk_coverage_denied")
-        segments = chunk["segments"]
-        require(type(segments) is list and len(segments) <= 128, "invalid_segments")
-        prior = a * 1000 // RATE
-        for seg in segments:
-            require(type(seg) is dict and set(seg) == {"start_ms", "end_ms", "text"},
-                    "invalid_segments")
-            start, end, text = seg["start_ms"], seg["end_ms"], seg["text"]
-            require(type(start) is int and type(end) is int and prior <= start < end
-                    <= b*1000//RATE, "invalid_timing")
-            require(type(text) is str and 0 < len(text) <= 4096 and text.strip() and
-                    not any(ord(c) < 32 or 127 <= ord(c) <= 159 or 0xD800 <= ord(c) <= 0xDFFF
-                            for c in text), "invalid_text")
-            prior = end
+        validate_chunk(chunk, i, a, b)
     return obj
+
+
+def validate_chunk(chunk, i, a, b):
+    require(type(chunk) is dict and set(chunk) == {"index", "start_sample",
+            "end_sample", "pcm_sha256", "segments"}, "invalid_chunk")
+    require(type(chunk["index"]) is int and chunk["index"] == i and
+            type(chunk["start_sample"]) is int and chunk["start_sample"] == a and
+            type(chunk["end_sample"]) is int and chunk["end_sample"] == b and
+            hex_digest(chunk["pcm_sha256"]), "chunk_coverage_denied")
+    segments = chunk["segments"]
+    require(type(segments) is list and len(segments) <= 128, "invalid_segments")
+    prior = a * 1000 // RATE
+    for seg in segments:
+        require(type(seg) is dict and set(seg) == {"start_ms", "end_ms", "text"},
+                "invalid_segments")
+        start, end, text = seg["start_ms"], seg["end_ms"], seg["text"]
+        require(type(start) is int and type(end) is int and prior <= start < end
+                <= b*1000//RATE, "invalid_timing")
+        require(type(text) is str and 0 < len(text) <= 4096 and text.strip() and
+                not any(ord(c) < 32 or 127 <= ord(c) <= 159 or 0xD800 <= ord(c) <= 0xDFFF
+                        for c in text), "invalid_text")
+        prior = end
 
 
 def stamp(ms):
@@ -169,6 +175,8 @@ SAFE_CODES = frozenset({
     "decoder_failed", "invalid_decoded_audio", "audio_duration_mismatch",
     "invalid_audio_identity", "int8_unavailable", "invalid_timing",
     "invalid_text", "invalid_segments", "invalid_result", "invalid_chunk",
+    "checkpoint_directory_denied", "checkpoint_io_failure", "checkpoint_file_denied",
+    "checkpoint_binding_denied", "checkpoint_changed", "checkpoint_invalid",
     "chunk_coverage_denied", "result_binding_denied", "invalid_metrics",
 })
 STAGE = re.compile(r"(?:startup|environment|model_verify|decode|model_load|inference|finalize|chunk_(?:[0-9]|1[0-4]))")
@@ -246,27 +254,42 @@ def child(args, bound):
     start = time.monotonic()
     chunks = []
     samples = len(pcm)//2
-    for i, (a, b) in enumerate(windows(samples)):
-        args.stage = f"chunk_{i}"
-        raw = pcm[2*a:2*b]
-        data = np.frombuffer(raw, dtype="<i2").astype(np.float32)/32768
-        segments, _ = model.transcribe(data, language="en", beam_size=1, vad_filter=False,
-                                      condition_on_previous_text=False, temperature=0)
-        entries = []
-        origin = a*1000//RATE
-        duration = (b-a)*1000//RATE
-        for seg in segments:
-            require(len(entries) < 128 and math.isfinite(seg.start) and math.isfinite(seg.end),
-                    "invalid_timing")
-            aa, bb = round(seg.start*1000), round(seg.end*1000)
-            # Whisper's final frame may be rounded one frame beyond the PCM.
-            # Clip only <=20 ms boundary excess, preserving the measured PCM end.
-            if duration < bb <= duration+20:
-                bb = duration
-            require(0 <= aa < bb <= duration, "invalid_timing")
-            entries.append({"start_ms": origin+aa, "end_ms": origin+bb, "text": seg.text.strip()})
-        chunks.append({"index": i, "start_sample": a, "end_sample": b,
-                       "pcm_sha256": digest(raw), "segments": entries})
+    audio_sha = digest(pcm)
+    request_key = digest(canonical(bound))
+    args.stage = "inference"
+    with (CheckpointStore(args.checkpoint_dir) if args.checkpoint_dir else nullcontext(None)) as store:
+        for i, (a, b) in enumerate(windows(samples)):
+            args.stage = f"chunk_{i}"
+            raw = pcm[2*a:2*b]
+            pcm_sha = digest(raw)
+            if store is not None:
+                cached = store.read(i, request_key, audio_sha, pcm_sha,
+                                    lambda item: validate_chunk(item, i, a, b))
+                if cached is not None:
+                    chunks.append(cached)
+                    continue
+            data = np.frombuffer(raw, dtype="<i2").astype(np.float32)/32768
+            segments, _ = model.transcribe(data, language="en", beam_size=1, vad_filter=False,
+                                          condition_on_previous_text=False, temperature=0)
+            entries = []
+            origin = a*1000//RATE
+            duration = (b-a)*1000//RATE
+            for seg in segments:
+                require(len(entries) < 128 and math.isfinite(seg.start) and math.isfinite(seg.end),
+                        "invalid_timing")
+                aa, bb = round(seg.start*1000), round(seg.end*1000)
+                # Whisper's final frame may be rounded one frame beyond the PCM.
+                # Clip only <=20 ms boundary excess, preserving the measured PCM end.
+                if duration < bb <= duration+20:
+                    bb = duration
+                require(0 <= aa < bb <= duration, "invalid_timing")
+                entries.append({"start_ms": origin+aa, "end_ms": origin+bb, "text": seg.text.strip()})
+            item = {"index": i, "start_sample": a, "end_sample": b,
+                    "pcm_sha256": pcm_sha, "segments": entries}
+            validate_chunk(item, i, a, b)
+            if store is not None:
+                store.write(i, request_key, audio_sha, item)
+            chunks.append(item)
     args.stage = "finalize"
     return {"result": "untrusted_full_local_transcript_candidate", "admission": bound,
             "request_key": digest(canonical(bound)), "audio_sha256": digest(pcm),
@@ -292,6 +315,7 @@ def main():
     run.add_argument("--owner-authorized-full-local-pilot", action="store_true")
     run.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     run.add_argument("--decode-only", action="store_true", help="verify entire PCM without ASR")
+    run.add_argument("--checkpoint-dir", type=Path, help="existing owner-private mode 0700 directory")
     common(run)
     export = sub.add_parser("srt")
     export.add_argument("candidate", type=Path)

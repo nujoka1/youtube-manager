@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 319
+MIN_TESTS = 329
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -131,6 +131,17 @@ REQUIRED_LONG_MEDIA_TESTS = {
     "test_supervisor_propagates_only_sanitized_failure",
     "test_wrong_chunk_offset",
     "test_wrong_source_binding",
+}
+REQUIRED_CHECKPOINT_TESTS = {
+    "test_bad_timestamp_denied",
+    "test_malformed_checkpoint_denied",
+    "test_missing_then_restart",
+    "test_no_overwrite",
+    "test_symlink_file_denied",
+    "test_world_readable_directory_denied",
+    "test_wrong_audio",
+    "test_wrong_pcm",
+    "test_wrong_request",
 }
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
@@ -254,7 +265,16 @@ def test_gate() -> dict:
     summary["required_synthetic_smoke_tests"] = check_required_smoke_tests(output)
     summary["required_media_pilot_tests"] = check_required_media_pilot_tests(output)
     summary["required_long_media_tests"] = check_required_long_media_tests(output)
+    summary["required_checkpoint_tests"] = check_required_checkpoint_tests(output)
     return summary
+
+
+def check_required_checkpoint_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_checkpoints\.CheckpointTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_CHECKPOINT_TESTS <= passed:
+        raise ValidationFailure("required checkpoint tests missing or unsuccessful")
+    return len(REQUIRED_CHECKPOINT_TESTS)
 
 
 def check_required_long_media_tests(output):
@@ -426,7 +446,7 @@ def source_digest() -> str:
         files.extend((ROOT / directory).rglob("*.py"))
     files.extend(ROOT / name for name in ("asr/requirements-linux-x86_64-cp312.lock",
                                           "asr/model-manifest.json", "asr/probe.py", "asr/synthetic_smoke.py", "asr/media_pilot.py",
-                                          "asr/long_media_pilot.py"))
+                                          "asr/long_media_pilot.py", "asr/checkpoints.py"))
     hasher = hashlib.sha256()
     for path in sorted(set(files)):
         hasher.update(str(path.relative_to(ROOT)).encode() + b"\0")

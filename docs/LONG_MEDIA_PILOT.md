@@ -45,3 +45,26 @@ sealed source and full PCM sample count but does not load the model or
 transcribe. Existing short-pilot failure behavior is unchanged. Local
 full offline gate passed 319 tests (17 mandatory long-media tests).
 Root cause and actual full-video success remain unverified.
+
+## Resumable local pilot checkpoint
+
+Owner-reported decode-only diagnostic passed on the full 648.347574-second
+source: 10,373,561 samples at 16 kHz recovered in 12.786 seconds. That
+isolates the earlier failure to a downstream stage (or prior transient
+process failure), but does not identify its cause.
+
+An optional private 0700 checkpoint directory now retains individually
+validated chunk candidates. Each file binds the admission request, whole
+decoded PCM SHA-256, exact chunk SHA-256, index/sample boundaries and
+validated segments. Files are written 0600 via temporary file, fsync and
+no-overwrite publication, then revalidated on resume; malformed, wrong
+source, wrong PCM or unsafe expected checkpoint files deny processing rather than
+being silently replaced. An interruption between link and unlink can leave
+an ambiguous extra link and require manual review/new directory. Private
+cooperative storage is assumed; these files do not authenticate model
+provenance against a same-user privileged writer and are never production
+artifacts. No result is emitted until every chunk validates. Inference
+elapsed time on a resumed attempt includes only that attempt, not previous
+completed chunks. The actual model checkpoint/resume path still requires
+target-host validation. Local full offline gate passed 329 tests, including
+9 mandatory checkpoint tests.
