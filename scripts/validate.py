@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 259
+MIN_TESTS = 276
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -67,6 +67,24 @@ REQUIRED_LOCAL_ASR_TESTS = {
     "test_unknown_fields",
     "test_unsupported_language",
     "test_wrong_request",
+}
+REQUIRED_MODEL_TESTS = {
+    "test_committed_lock_and_probe",
+    "test_committed_manifest",
+    "test_corrupt_same_size",
+    "test_duplicate_json_key",
+    "test_duplicate_or_traversal_file",
+    "test_extra_file",
+    "test_fifo_file",
+    "test_hardlink_file",
+    "test_invalid_identity",
+    "test_invalid_size",
+    "test_missing_file",
+    "test_symlink_directory",
+    "test_symlink_file",
+    "test_valid_evidence_inert",
+    "test_wrong_anchor",
+    "test_wrong_size",
 }
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
@@ -186,7 +204,16 @@ def test_gate() -> dict:
     summary["required_clock_guard_tests"] = check_required_clock_guard_tests(output)
     summary["required_clock_schema_tests"] = check_required_clock_schema_tests(output)
     summary["required_local_asr_tests"] = check_required_local_asr_tests(output)
+    summary["required_model_integrity_tests"] = check_required_model_tests(output)
     return summary
+
+
+def check_required_model_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_model_integrity\.ModelIntegrityTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_MODEL_TESTS <= passed:
+        raise ValidationFailure("required model integrity tests missing or unsuccessful")
+    return len(REQUIRED_MODEL_TESTS)
 
 
 def check_required_local_asr_tests(output):
@@ -324,6 +351,8 @@ def source_digest() -> str:
     files = [ROOT / "pyproject.toml", ROOT / "requirements-ci.txt", ROOT / ".github/workflows/validate.yml"]
     for directory in ("src", "tests", "scripts"):
         files.extend((ROOT / directory).rglob("*.py"))
+    files.extend(ROOT / name for name in ("asr/requirements-linux-x86_64-cp312.lock",
+                                          "asr/model-manifest.json", "asr/probe.py"))
     hasher = hashlib.sha256()
     for path in sorted(set(files)):
         hasher.update(str(path.relative_to(ROOT)).encode() + b"\0")
