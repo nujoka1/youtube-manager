@@ -19,7 +19,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MIN_TESTS = 276
+MIN_TESTS = 286
 REQUIRED_TRANSCRIPTION_TESTS = {
     "test_action_binding",
     "test_original_timeline_binding",
@@ -85,6 +85,17 @@ REQUIRED_MODEL_TESTS = {
     "test_valid_evidence_inert",
     "test_wrong_anchor",
     "test_wrong_size",
+}
+REQUIRED_SMOKE_TESTS = {
+    "test_bounded_success",
+    "test_child_failure",
+    "test_duplicate_keys_denied",
+    "test_out_of_bounds_timing",
+    "test_output_limit",
+    "test_result_inert",
+    "test_result_promotion_denied",
+    "test_timeout",
+    "test_untrusted_input_denied",
 }
 FORBIDDEN_IMPORTS = {
     "socket", "ssl", "http", "urllib", "ftplib", "smtplib", "telnetlib",
@@ -205,7 +216,16 @@ def test_gate() -> dict:
     summary["required_clock_schema_tests"] = check_required_clock_schema_tests(output)
     summary["required_local_asr_tests"] = check_required_local_asr_tests(output)
     summary["required_model_integrity_tests"] = check_required_model_tests(output)
+    summary["required_synthetic_smoke_tests"] = check_required_smoke_tests(output)
     return summary
+
+
+def check_required_smoke_tests(output):
+    passed = set(re.findall(
+        r"^(test_\w+) \(test_synthetic_smoke\.SyntheticSmokeTests\.\1\) \.\.\. ok$", output, re.MULTILINE))
+    if not REQUIRED_SMOKE_TESTS <= passed:
+        raise ValidationFailure("required synthetic smoke tests missing or unsuccessful")
+    return len(REQUIRED_SMOKE_TESTS)
 
 
 def check_required_model_tests(output):
@@ -352,7 +372,7 @@ def source_digest() -> str:
     for directory in ("src", "tests", "scripts"):
         files.extend((ROOT / directory).rglob("*.py"))
     files.extend(ROOT / name for name in ("asr/requirements-linux-x86_64-cp312.lock",
-                                          "asr/model-manifest.json", "asr/probe.py"))
+                                          "asr/model-manifest.json", "asr/probe.py", "asr/synthetic_smoke.py"))
     hasher = hashlib.sha256()
     for path in sorted(set(files)):
         hasher.update(str(path.relative_to(ROOT)).encode() + b"\0")
